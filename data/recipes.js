@@ -1,0 +1,843 @@
+/*
+ * RECIPE CATALOG
+ * --------------
+ * All recipes here are lacto-vegetarian (dairy ok, no eggs/meat/fish).
+ * Macros are NOT hand-entered - they are always derived from the
+ * ingredients list (see nutrition.js) so the grocery list and nutrition
+ * panels stay consistent with each other.
+ *
+ * Protein density note: several recipes include "seitan" (wheat gluten,
+ * vegan/lacto-vegetarian friendly) and/or whey "protein powder" as
+ * protein-dense add-ins so adult daily protein can reach the ~140g/day
+ * target without inflating calories beyond typical meal sizes. These are
+ * common in high-protein vegetarian cooking/smoothies/parfaits.
+ */
+
+const DINNER_RECIPES = [
+  {
+    id: 'paneer-tikka-masala',
+    name: 'Paneer Tikka Masala with Rice',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 15,
+    cookMin: 25,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'paneer', qty: 16, unit: 'oz' },
+      { name: 'crushed tomatoes', qty: 2, unit: 'cup' },
+      { name: 'onion', qty: 1, unit: 'cup' },
+      { name: 'garlic', qty: 3, unit: 'clove' },
+      { name: 'ginger', qty: 1, unit: 'tbsp' },
+      { name: 'heavy cream', qty: 0.25, unit: 'cup' },
+      { name: 'vegetable oil', qty: 2, unit: 'tbsp' },
+      { name: 'garam masala', qty: 2, unit: 'tsp' },
+      { name: 'cumin', qty: 1, unit: 'tsp' },
+      { name: 'turmeric', qty: 0.5, unit: 'tsp' },
+      { name: 'rice', qty: 2, unit: 'cup' },
+      { name: 'seitan', qty: 6.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Cook rice according to package directions (or use leftover cooked rice).',
+      'Saute onion, garlic, and ginger in oil until soft, about 5 minutes.',
+      'Add crushed tomatoes and spices; simmer 10 minutes.',
+      'Stir in paneer cubes and cream; simmer 8-10 minutes until heated through.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.',
+      'Serve over rice.'
+    ]
+  },
+  {
+    id: 'chana-masala',
+    name: 'Chana Masala (Chickpea Curry) with Rice',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 10,
+    cookMin: 25,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'chickpeas', qty: 4, unit: 'cup' },
+      { name: 'crushed tomatoes', qty: 2, unit: 'cup' },
+      { name: 'onion', qty: 1, unit: 'cup' },
+      { name: 'garlic', qty: 3, unit: 'clove' },
+      { name: 'ginger', qty: 1, unit: 'tbsp' },
+      { name: 'vegetable oil', qty: 2, unit: 'tbsp' },
+      { name: 'cumin', qty: 1, unit: 'tsp' },
+      { name: 'turmeric', qty: 0.5, unit: 'tsp' },
+      { name: 'chili powder', qty: 0.5, unit: 'tsp' },
+      { name: 'rice', qty: 3.25, unit: 'cup' },
+      { name: 'seitan', qty: 7.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Cook rice.',
+      'Saute onion, garlic, ginger in oil until golden, 5-6 minutes.',
+      'Add spices, cook 1 minute, then add crushed tomatoes; simmer 8 minutes.',
+      'Add chickpeas; simmer 10 minutes, mashing some for texture.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.',
+      'Serve over rice.'
+    ]
+  },
+  {
+    id: 'three-bean-chili',
+    name: 'Three-Bean Chili with Cheddar',
+    mealType: 'dinner',
+    servings: 6,
+    prepMin: 10,
+    cookMin: 30,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'black beans', qty: 2, unit: 'cup' },
+      { name: 'chickpeas', qty: 2, unit: 'cup' },
+      { name: 'lentils', qty: 1, unit: 'cup' },
+      { name: 'crushed tomatoes', qty: 3, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'onion', qty: 1, unit: 'cup' },
+      { name: 'chili powder', qty: 2, unit: 'tbsp' },
+      { name: 'cumin', qty: 1, unit: 'tsp' },
+      { name: 'cheddar cheese', qty: 1, unit: 'cup' },
+      { name: 'seitan', qty: 8, unit: 'oz' }
+    ],
+    instructions: [
+      'Saute onion and bell pepper until soft, about 5 minutes.',
+      'Add crushed tomatoes, beans, lentils, chili powder, and cumin.',
+      'Simmer uncovered 20-25 minutes, stirring occasionally.',
+      'Top each bowl with shredded cheddar before serving.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'red-lentil-dal',
+    name: 'Red Lentil Dal with Rice',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 10,
+    cookMin: 25,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'lentils', qty: 4, unit: 'cup' },
+      { name: 'onion', qty: 1, unit: 'cup' },
+      { name: 'garlic', qty: 3, unit: 'clove' },
+      { name: 'ginger', qty: 1, unit: 'tbsp' },
+      { name: 'crushed tomatoes', qty: 1, unit: 'cup' },
+      { name: 'vegetable oil', qty: 2, unit: 'tbsp' },
+      { name: 'turmeric', qty: 0.5, unit: 'tsp' },
+      { name: 'cumin', qty: 1, unit: 'tsp' },
+      { name: 'rice', qty: 2.75, unit: 'cup' },
+      { name: 'greek yogurt', qty: 6.25, unit: 'cup' }
+    ],
+    instructions: [
+      'Cook rice.',
+      'Saute onion, garlic, ginger in oil until soft.',
+      'Add turmeric, cumin, and crushed tomatoes; cook 3 minutes.',
+      'Add cooked lentils and a splash of water; simmer 10 minutes to blend flavors.',
+      'Stir in the extra Greek yogurt to boost protein (add off-heat if the dish is hot, to avoid curdling).',
+      'Serve over rice.'
+    ]
+  },
+  {
+    id: 'black-bean-sweet-potato-tacos',
+    name: 'Black Bean & Sweet Potato Tacos',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 15,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'sweet potato', qty: 3, unit: 'cup' },
+      { name: 'black beans', qty: 3, unit: 'cup' },
+      { name: 'tortillas', qty: 4, unit: 'each' },
+      { name: 'cheddar cheese', qty: 1, unit: 'cup' },
+      { name: 'sour cream', qty: 0.5, unit: 'cup' },
+      { name: 'salsa', qty: 1, unit: 'cup' },
+      { name: 'vegetable oil', qty: 2, unit: 'tbsp' },
+      { name: 'chili powder', qty: 1, unit: 'tsp' },
+      { name: 'seitan', qty: 6.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Roast or pan-cook diced sweet potato in oil with chili powder until tender, about 15 minutes.',
+      'Warm black beans.',
+      'Warm tortillas and fill with sweet potato, beans, cheese, sour cream, and salsa.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'margherita-flatbread-pizza',
+    name: 'Margherita Flatbread Pizza',
+    mealType: 'dinner',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 15,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'tortillas', qty: 4, unit: 'each' },
+      { name: 'crushed tomatoes', qty: 1, unit: 'cup' },
+      { name: 'mozzarella cheese', qty: 2, unit: 'cup' },
+      { name: 'basil', qty: 0.25, unit: 'cup' },
+      { name: 'olive oil', qty: 1, unit: 'tbsp' },
+      { name: 'seitan', qty: 6, unit: 'oz' }
+    ],
+    instructions: [
+      'Preheat oven to 425F (220C).',
+      'Brush tortillas lightly with olive oil and place on a baking sheet.',
+      'Top each with crushed tomatoes, mozzarella, and basil.',
+      'Bake 8-10 minutes until cheese is melted and edges are crisp.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'tofu-veggie-stir-fry',
+    name: 'Tofu Stir-Fry with Vegetables and Rice',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 15,
+    cookMin: 15,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'tofu', qty: 16, unit: 'oz' },
+      { name: 'mixed vegetables', qty: 3, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'soy sauce', qty: 3, unit: 'tbsp' },
+      { name: 'sesame oil', qty: 1, unit: 'tbsp' },
+      { name: 'garlic', qty: 2, unit: 'clove' },
+      { name: 'ginger', qty: 1, unit: 'tbsp' },
+      { name: 'rice', qty: 5.75, unit: 'cup' },
+      { name: 'seitan', qty: 5.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Cook rice.',
+      'Pan-fry cubed tofu in sesame oil until golden, about 6 minutes; set aside.',
+      'Stir-fry garlic, ginger, bell pepper, and mixed vegetables 5 minutes.',
+      'Return tofu to pan, add soy sauce, toss to combine, and serve over rice.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'pasta-primavera',
+    name: 'Pasta Primavera with Parmesan',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 10,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'pasta', qty: 7, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'mixed vegetables', qty: 2, unit: 'cup' },
+      { name: 'olive oil', qty: 3, unit: 'tbsp' },
+      { name: 'garlic', qty: 2, unit: 'clove' },
+      { name: 'parmesan cheese', qty: 0.75, unit: 'cup' },
+      { name: 'basil', qty: 2, unit: 'tbsp' },
+      { name: 'seitan', qty: 7, unit: 'oz' }
+    ],
+    instructions: [
+      'Cook pasta according to package directions; reserve a little pasta water.',
+      'Saute garlic, bell pepper, and mixed vegetables in olive oil 5-6 minutes.',
+      'Toss with cooked pasta, parmesan, basil, and a splash of pasta water.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'veg-paneer-fried-rice',
+    name: 'Vegetable Fried Rice with Paneer',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 10,
+    cookMin: 15,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'rice', qty: 5, unit: 'cup' },
+      { name: 'paneer', qty: 12, unit: 'oz' },
+      { name: 'mixed vegetables', qty: 2, unit: 'cup' },
+      { name: 'soy sauce', qty: 3, unit: 'tbsp' },
+      { name: 'sesame oil', qty: 1, unit: 'tbsp' },
+      { name: 'garlic', qty: 2, unit: 'clove' },
+      { name: 'seitan', qty: 6.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Pan-fry cubed paneer in sesame oil until lightly golden; set aside.',
+      'Stir-fry garlic and mixed vegetables 4-5 minutes.',
+      'Add cooked (day-old is best) rice and soy sauce, tossing to combine.',
+      'Fold in paneer and serve hot.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'black-bean-veg-quesadillas',
+    name: 'Black Bean & Vegetable Quesadillas',
+    mealType: 'dinner',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 15,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'tortillas', qty: 4, unit: 'each' },
+      { name: 'black beans', qty: 2, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'corn', qty: 1, unit: 'cup' },
+      { name: 'cheddar cheese', qty: 2, unit: 'cup' },
+      { name: 'salsa', qty: 0.5, unit: 'cup' },
+      { name: 'seitan', qty: 4, unit: 'oz' }
+    ],
+    instructions: [
+      'Mash black beans lightly and mix with bell pepper and corn.',
+      'Spread bean mixture and cheese between pairs of tortillas.',
+      'Cook in a dry skillet 2-3 minutes per side until golden and cheese melts.',
+      'Cut into wedges and serve with salsa.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'creamy-tomato-spinach-pasta',
+    name: 'Creamy Tomato Spinach Pasta with Cottage Cheese',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 10,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'pasta', qty: 6.25, unit: 'cup' },
+      { name: 'crushed tomatoes', qty: 2, unit: 'cup' },
+      { name: 'spinach', qty: 2, unit: 'cup' },
+      { name: 'cottage cheese', qty: 6, unit: 'cup' },
+      { name: 'garlic', qty: 2, unit: 'clove' },
+      { name: 'olive oil', qty: 2, unit: 'tbsp' },
+      { name: 'parmesan cheese', qty: 0.5, unit: 'cup' }
+    ],
+    instructions: [
+      'Cook pasta according to package directions.',
+      'Saute garlic in olive oil, add crushed tomatoes, simmer 8 minutes.',
+      'Blend or stir in cottage cheese until creamy; add spinach until wilted.',
+      'Toss with pasta and top with parmesan.'
+    ]
+  },
+  {
+    id: 'veg-paneer-korma',
+    name: 'Mixed Vegetable & Paneer Korma with Rice',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 15,
+    cookMin: 25,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'paneer', qty: 10, unit: 'oz' },
+      { name: 'mixed vegetables', qty: 2, unit: 'cup' },
+      { name: 'onion', qty: 1, unit: 'cup' },
+      { name: 'garlic', qty: 2, unit: 'clove' },
+      { name: 'ginger', qty: 1, unit: 'tbsp' },
+      { name: 'heavy cream', qty: 0.5, unit: 'cup' },
+      { name: 'mixed nuts', qty: 0.25, unit: 'cup' },
+      { name: 'vegetable oil', qty: 2, unit: 'tbsp' },
+      { name: 'garam masala', qty: 2, unit: 'tsp' },
+      { name: 'rice', qty: 1.25, unit: 'cup' },
+      { name: 'seitan', qty: 7.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Cook rice.',
+      'Saute onion, garlic, ginger until soft; blend with mixed nuts and a little water into a paste.',
+      'Return paste to pan, add garam masala and mixed vegetables; cook 8 minutes.',
+      'Stir in paneer and cream; simmer 5-7 minutes. Serve over rice.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  }
+];
+
+const ADULT_LUNCH_RECIPES = [
+  {
+    id: 'mediterranean-chickpea-salad',
+    name: 'Mediterranean Chickpea Salad Bowl',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 15,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'chickpeas', qty: 3, unit: 'cup' },
+      { name: 'cucumber', qty: 1, unit: 'cup' },
+      { name: 'tomato', qty: 1, unit: 'cup' },
+      { name: 'onion', qty: 0.25, unit: 'cup' },
+      { name: 'feta cheese', qty: 0.75, unit: 'cup' },
+      { name: 'olive oil', qty: 3, unit: 'tbsp' },
+      { name: 'lime juice', qty: 2, unit: 'tbsp' },
+      { name: 'seitan', qty: 4, unit: 'oz' }
+    ],
+    instructions: [
+      'Combine chickpeas, cucumber, tomato, and onion in a bowl.',
+      'Crumble feta over the top.',
+      'Whisk olive oil and lime juice; drizzle over salad and toss.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'hummus-veggie-wrap',
+    name: 'Hummus & Veggie Wrap',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'tortillas', qty: 4, unit: 'each' },
+      { name: 'hummus', qty: 1, unit: 'cup' },
+      { name: 'spinach', qty: 2, unit: 'cup' },
+      { name: 'carrots', qty: 1, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'feta cheese', qty: 0.5, unit: 'cup' },
+      { name: 'greek yogurt', qty: 4.25, unit: 'cup' }
+    ],
+    instructions: [
+      'Spread hummus on each tortilla.',
+      'Layer spinach, shredded carrots, bell pepper, and feta.',
+      'Roll tightly and slice in half.',
+      'Stir in the extra Greek yogurt to boost protein (add off-heat if the dish is hot, to avoid curdling).'
+    ]
+  },
+  {
+    id: 'caprese-pasta-salad',
+    name: 'Caprese Pasta Salad',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 15,
+    cookMin: 10,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'pasta', qty: 1.75, unit: 'cup' },
+      { name: 'mozzarella cheese', qty: 1.5, unit: 'cup' },
+      { name: 'tomato', qty: 2, unit: 'cup' },
+      { name: 'basil', qty: 0.25, unit: 'cup' },
+      { name: 'olive oil', qty: 3, unit: 'tbsp' },
+      { name: 'cottage cheese', qty: 3.5, unit: 'cup' }
+    ],
+    instructions: [
+      'Cook pasta, drain, and cool slightly.',
+      'Toss with cubed mozzarella, chopped tomato, and basil.',
+      'Drizzle with olive oil and toss again.',
+      'Stir in the extra cottage cheese to boost protein.'
+    ]
+  },
+  {
+    id: 'black-bean-corn-quinoa-bowl',
+    name: 'Black Bean & Corn Quinoa Bowl',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 15,
+    cookMin: 5,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'quinoa', qty: 1, unit: 'cup' },
+      { name: 'black beans', qty: 2, unit: 'cup' },
+      { name: 'corn', qty: 1, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'cheddar cheese', qty: 0.75, unit: 'cup' },
+      { name: 'lime juice', qty: 2, unit: 'tbsp' },
+      { name: 'olive oil', qty: 2, unit: 'tbsp' },
+      { name: 'cottage cheese', qty: 3, unit: 'cup' }
+    ],
+    instructions: [
+      'Combine cooked quinoa, black beans, corn, and bell pepper in a bowl.',
+      'Top with shredded cheddar.',
+      'Drizzle with lime juice and olive oil; toss to combine.',
+      'Stir in the extra cottage cheese to boost protein.'
+    ]
+  },
+  {
+    id: 'lentil-soup-bread',
+    name: 'Lentil Soup with Bread',
+    mealType: 'lunch',
+    servings: 5,
+    prepMin: 10,
+    cookMin: 30,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'lentils', qty: 4, unit: 'cup' },
+      { name: 'carrots', qty: 1, unit: 'cup' },
+      { name: 'onion', qty: 1, unit: 'cup' },
+      { name: 'garlic', qty: 2, unit: 'clove' },
+      { name: 'crushed tomatoes', qty: 1, unit: 'cup' },
+      { name: 'olive oil', qty: 2, unit: 'tbsp' },
+      { name: 'cumin', qty: 1, unit: 'tsp' },
+      { name: 'bread', qty: 5.25, unit: 'slice' },
+      { name: 'greek yogurt', qty: 3.75, unit: 'cup' }
+    ],
+    instructions: [
+      'Saute onion, garlic, and carrots in olive oil until soft.',
+      'Add cumin, crushed tomatoes, and cooked lentils with a little water; simmer 20 minutes.',
+      'Stir in the extra Greek yogurt to boost protein (add off-heat if the dish is hot, to avoid curdling).',
+      'Serve warm with a slice of bread.'
+    ]
+  },
+  {
+    id: 'paneer-tikka-salad-bowl',
+    name: 'Paneer Tikka Salad Bowl',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 15,
+    cookMin: 10,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'paneer', qty: 12, unit: 'oz' },
+      { name: 'spinach', qty: 3, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'rice', qty: 1.5, unit: 'cup' },
+      { name: 'olive oil', qty: 2, unit: 'tbsp' },
+      { name: 'paprika', qty: 1, unit: 'tsp' },
+      { name: 'cumin', qty: 1, unit: 'tsp' },
+      { name: 'seitan', qty: 3.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Toss paneer cubes with oil, paprika, and cumin; pan-sear until golden, about 8 minutes.',
+      'Arrange spinach, bell pepper, and rice in bowls.',
+      'Top with warm spiced paneer.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  },
+  {
+    id: 'cottage-cheese-veggie-bowl',
+    name: 'Cottage Cheese & Roasted Veggie Bowl',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'cottage cheese', qty: 4.5, unit: 'cup' },
+      { name: 'sweet potato', qty: 2, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'olive oil', qty: 2, unit: 'tbsp' },
+      { name: 'quinoa', qty: 2, unit: 'cup' }
+    ],
+    instructions: [
+      'Roast cubed sweet potato and bell pepper tossed in olive oil, 18-20 minutes at 400F.',
+      'Serve warm vegetables over quinoa, topped with a scoop of cottage cheese.'
+    ]
+  },
+  {
+    id: 'tofu-veggie-rice-bowl',
+    name: 'Tofu & Vegetable Rice Bowl',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 15,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'tofu', qty: 14, unit: 'oz' },
+      { name: 'rice', qty: 3.25, unit: 'cup' },
+      { name: 'mixed vegetables', qty: 2, unit: 'cup' },
+      { name: 'soy sauce', qty: 3, unit: 'tbsp' },
+      { name: 'sesame oil', qty: 1, unit: 'tbsp' },
+      { name: 'seitan', qty: 3, unit: 'oz' }
+    ],
+    instructions: [
+      'Pan-fry cubed tofu in sesame oil until golden.',
+      'Steam or saute mixed vegetables.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.',
+      'Serve tofu and vegetables over rice, drizzled with soy sauce.'
+    ]
+  },
+  {
+    id: 'greek-yogurt-grain-bowl',
+    name: 'Greek Yogurt & Grain Power Bowl',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'greek yogurt', qty: 5.25, unit: 'cup' },
+      { name: 'quinoa', qty: 1.75, unit: 'cup' },
+      { name: 'cucumber', qty: 1, unit: 'cup' },
+      { name: 'tomato', qty: 1, unit: 'cup' },
+      { name: 'walnuts', qty: 0.5, unit: 'cup' },
+      { name: 'olive oil', qty: 2, unit: 'tbsp' }
+    ],
+    instructions: [
+      'Layer quinoa, cucumber, and tomato in bowls.',
+      'Top with a generous scoop of Greek yogurt and chopped walnuts.',
+      'Drizzle with olive oil.'
+    ]
+  },
+  {
+    id: 'bean-cheese-quesadilla-lunch',
+    name: 'Black Bean & Cheese Quesadilla',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 10,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'tortillas', qty: 4, unit: 'each' },
+      { name: 'black beans', qty: 2, unit: 'cup' },
+      { name: 'cheddar cheese', qty: 2, unit: 'cup' },
+      { name: 'salsa', qty: 0.5, unit: 'cup' },
+      { name: 'seitan', qty: 2.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Spread mashed black beans and cheese between tortilla pairs.',
+      'Cook in a dry skillet 2-3 minutes per side until crisp and melted.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.',
+      'Serve with salsa.'
+    ]
+  },
+  {
+    id: 'hummus-grain-bowl',
+    name: 'Hummus & Roasted Vegetable Grain Bowl',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'hummus', qty: 1, unit: 'cup' },
+      { name: 'rice', qty: 1, unit: 'cup' },
+      { name: 'sweet potato', qty: 2, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'feta cheese', qty: 0.5, unit: 'cup' },
+      { name: 'olive oil', qty: 2, unit: 'tbsp' },
+      { name: 'cottage cheese', qty: 4, unit: 'cup' }
+    ],
+    instructions: [
+      'Roast cubed sweet potato and bell pepper in olive oil, 18-20 minutes at 400F.',
+      'Stir in the extra cottage cheese to boost protein.',
+      'Serve over rice with a generous dollop of hummus and crumbled feta.'
+    ]
+  },
+  {
+    id: 'egg-free-niçoise-style-bowl',
+    name: 'Chickpea & Potato Salad Bowl',
+    mealType: 'lunch',
+    servings: 4,
+    prepMin: 15,
+    cookMin: 15,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'chickpeas', qty: 3, unit: 'cup' },
+      { name: 'sweet potato', qty: 2, unit: 'cup' },
+      { name: 'green beans', qty: 1, unit: 'cup' },
+      { name: 'feta cheese', qty: 0.5, unit: 'cup' },
+      { name: 'olive oil', qty: 3, unit: 'tbsp' },
+      { name: 'lime juice', qty: 1, unit: 'tbsp' },
+      { name: 'seitan', qty: 4.5, unit: 'oz' }
+    ],
+    instructions: [
+      'Boil or steam cubed sweet potato and green beans until tender, about 12 minutes.',
+      'Toss with chickpeas, feta, olive oil, and lime juice.',
+      'Add seitan strips/cubes along with the other protein ingredients and heat through.'
+    ]
+  }
+];
+
+const SNACK_RECIPES = [
+  {
+    id: 'greek-yogurt-parfait',
+    name: 'Greek Yogurt Parfait',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'greek yogurt', qty: 2, unit: 'cup' },
+      { name: 'oats', qty: 0.5, unit: 'cup' },
+      { name: 'blueberries', qty: 1, unit: 'cup' },
+      { name: 'protein powder', qty: 0.5, unit: 'scoop' }
+    ],
+    instructions: [
+      'Layer Greek yogurt, oats, and blueberries in a cup.',
+      'Repeat layers and serve chilled.',
+      'Whisk the protein powder in until fully dissolved/blended, just before serving.'
+    ]
+  },
+  {
+    id: 'cottage-cheese-apple',
+    name: 'Cottage Cheese & Apple Slices',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'cottage cheese', qty: 2.5, unit: 'cup' },
+      { name: 'apple', qty: 2, unit: 'each' }
+    ],
+    instructions: [
+      'Slice apple and serve alongside a scoop of cottage cheese.'
+    ]
+  },
+  {
+    id: 'hummus-carrots-cucumber',
+    name: 'Hummus with Carrots & Cucumber',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'hummus', qty: 1, unit: 'cup' },
+      { name: 'carrots', qty: 2, unit: 'cup' },
+      { name: 'cucumber', qty: 1, unit: 'cup' },
+      { name: 'greek yogurt', qty: 2, unit: 'cup' }
+    ],
+    instructions: [
+      'Stir in the extra Greek yogurt to boost protein (add off-heat if the dish is hot, to avoid curdling).',
+      'Serve hummus with carrot and cucumber sticks for dipping.'
+    ]
+  },
+  {
+    id: 'apple-peanut-butter',
+    name: 'Apple Slices with Peanut Butter',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'apple', qty: 2, unit: 'each' },
+      { name: 'peanut butter', qty: 0.25, unit: 'cup' },
+      { name: 'protein powder', qty: 2.5, unit: 'scoop' }
+    ],
+    instructions: [
+      'Slice apples and serve with peanut butter for dipping.',
+      'Whisk the protein powder in until fully dissolved/blended, just before serving.'
+    ]
+  },
+  {
+    id: 'trail-mix',
+    name: 'Trail Mix',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'mixed nuts', qty: 0.25, unit: 'cup' },
+      { name: 'dried cranberries', qty: 0.5, unit: 'cup' },
+      { name: 'protein powder', qty: 2.5, unit: 'scoop' }
+    ],
+    instructions: [
+      'Combine mixed nuts and dried cranberries in small bags or bowls.',
+      'Whisk the protein powder in until fully dissolved/blended, just before serving.'
+    ]
+  },
+  {
+    id: 'cheddar-crackers',
+    name: 'Cheddar Cheese & Whole Wheat Crackers',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'cheddar cheese', qty: 1.5, unit: 'oz' },
+      { name: 'whole wheat crackers', qty: 4, unit: 'oz' },
+      { name: 'cottage cheese', qty: 1.5, unit: 'cup' }
+    ],
+    instructions: [
+      'Slice cheese and serve with whole wheat crackers.',
+      'Stir in the extra cottage cheese to boost protein.'
+    ]
+  },
+  {
+    id: 'yogurt-honey-walnuts',
+    name: 'Greek Yogurt with Honey & Walnuts',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'greek yogurt', qty: 2, unit: 'cup' },
+      { name: 'honey', qty: 1, unit: 'tbsp' },
+      { name: 'walnuts', qty: 0.5, unit: 'cup' },
+      { name: 'protein powder', qty: 0.5, unit: 'scoop' }
+    ],
+    instructions: [
+      'Top Greek yogurt with a drizzle of honey and chopped walnuts.',
+      'Whisk the protein powder in until fully dissolved/blended, just before serving.'
+    ]
+  },
+  {
+    id: 'banana-peanut-butter',
+    name: 'Banana with Peanut Butter',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'banana', qty: 4, unit: 'each' },
+      { name: 'peanut butter', qty: 0.25, unit: 'cup' },
+      { name: 'protein powder', qty: 1.5, unit: 'scoop' }
+    ],
+    instructions: [
+      'Slice bananas and serve with peanut butter.',
+      'Whisk the protein powder in until fully dissolved/blended, just before serving.'
+    ]
+  },
+  {
+    id: 'cottage-cheese-tomato-cucumber',
+    name: 'Cottage Cheese with Cherry Tomatoes & Cucumber',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'cottage cheese', qty: 2.5, unit: 'cup' },
+      { name: 'tomato', qty: 1, unit: 'cup' },
+      { name: 'cucumber', qty: 1, unit: 'cup' }
+    ],
+    instructions: [
+      'Combine cottage cheese with halved cherry tomatoes and diced cucumber.'
+    ]
+  },
+  {
+    id: 'hummus-pita-chips',
+    name: 'Hummus & Pita Chips',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'hummus', qty: 1, unit: 'cup' },
+      { name: 'pita chips', qty: 1, unit: 'oz' },
+      { name: 'greek yogurt', qty: 2, unit: 'cup' }
+    ],
+    instructions: [
+      'Stir in the extra Greek yogurt to boost protein (add off-heat if the dish is hot, to avoid curdling).',
+      'Serve hummus with pita chips for dipping.'
+    ]
+  },
+  {
+    id: 'string-cheese-grapes',
+    name: 'String Cheese & Grapes',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 5,
+    cookMin: 0,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'string cheese', qty: 11.5, unit: 'stick' },
+      { name: 'grapes', qty: 0.5, unit: 'cup' }
+    ],
+    instructions: [
+      'Serve string cheese alongside a cup of grapes.'
+    ]
+  },
+  {
+    id: 'steamed-edamame',
+    name: 'Steamed Edamame with Sea Salt',
+    mealType: 'snack',
+    servings: 4,
+    prepMin: 2,
+    cookMin: 5,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'edamame', qty: 4, unit: 'cup' }
+    ],
+    instructions: [
+      'Steam or microwave edamame 5 minutes and sprinkle with sea salt.'
+    ]
+  }
+];
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { DINNER_RECIPES, ADULT_LUNCH_RECIPES, SNACK_RECIPES };
+}

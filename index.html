@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Family Meal Planner</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>🍽️ Family Meal Planner</h1>
+    <div class="header-actions">
+      <button id="generatePlanBtn" class="btn btn-primary">🎲 Generate Weekly Plan</button>
+      <button id="resetBtn" class="btn btn-secondary">Reset to Default Week</button>
+    </div>
+  </header>
+
+  <nav class="view-tabs no-print">
+    <button type="button" class="tab-btn active" data-view="planner">📅 Weekly Planner</button>
+    <button type="button" class="tab-btn" data-view="recipes">📖 View / Add Recipes</button>
+  </nav>
+
+  <main>
+    <div id="plannerView" class="view">
+      <section id="weekGrid" class="week-grid" aria-label="Weekly meal plan"></section>
+
+      <section class="panel" id="micronutrientPanel">
+        <h2>Weekly Micronutrient Summary <span class="subtitle">(average daily intake vs. general adult RDA)</span></h2>
+        <p class="note">
+          Micronutrient values are USDA-style estimates, not lab-exact. RDA reference values used are general
+          adult figures (not sex-specific): fiber ~28g, calcium ~1000mg, iron ~8mg, vitamin D ~15-20mcg (midpoint
+          used), vitamin C ~75-90mg (midpoint used), vitamin A ~700-900mcg RAE (midpoint used), potassium
+          ~2600-3400mg (midpoint used), vitamin B12 ~2.4mcg. Averaged across all 7 days (Saturday dinner excluded
+          - no reliable nutrition data for takeout).
+        </p>
+        <div id="micronutrientTable"></div>
+      </section>
+
+      <section class="panel" id="groceryPanel">
+        <div class="panel-header-row">
+          <h2>Weekly Grocery List</h2>
+          <button id="printGroceryBtn" class="btn btn-secondary no-print">🖨️ Print</button>
+        </div>
+        <div class="batch-options no-print">
+          <label><input type="checkbox" id="makeGranolaBatch" checked /> Need to make a fresh batch of granola this week</label>
+          <label><input type="checkbox" id="makeBroccoliBatch" checked /> Need to make a fresh batch of broccoli bites this week</label>
+        </div>
+        <div id="groceryList" class="grocery-list"></div>
+      </section>
+    </div>
+
+    <div id="recipesView" class="view" style="display:none;">
+      <section class="panel" id="recipeBrowserPanel">
+        <div class="panel-header-row">
+          <h2>Recipe Catalog</h2>
+          <button type="button" id="showAddRecipeBtn" class="btn btn-primary">+ Add New Recipe</button>
+        </div>
+        <div class="recipe-filter-tabs">
+          <button type="button" class="filter-btn active" data-filter="all">All</button>
+          <button type="button" class="filter-btn" data-filter="dinner">Dinners</button>
+          <button type="button" class="filter-btn" data-filter="lunch">Adult Lunches</button>
+          <button type="button" class="filter-btn" data-filter="snack">Snacks</button>
+        </div>
+        <div class="recipe-browser">
+          <div id="recipeList" class="recipe-list"></div>
+          <div id="recipeDetail" class="recipe-detail"><p class="placeholder-text">Select a recipe on the left to view its details.</p></div>
+        </div>
+      </section>
+
+      <section class="panel" id="addRecipePanel" style="display:none;">
+        <div class="panel-header-row">
+          <h2 id="addRecipePanelTitle">Add New Recipe</h2>
+          <button type="button" id="closeAddRecipeBtn" class="btn btn-secondary">Cancel</button>
+        </div>
+        <form id="addRecipeForm">
+          <div class="form-grid">
+            <label>Recipe Name
+              <input type="text" id="recipeName" required />
+            </label>
+            <label>Meal Type
+              <select id="recipeMealType" required>
+                <option value="dinner">Dinner</option>
+                <option value="lunch">Adult Lunch</option>
+                <option value="snack">Snack</option>
+              </select>
+            </label>
+            <label>Servings
+              <input type="number" id="recipeServings" min="1" value="4" required />
+            </label>
+            <label>Prep Time (min)
+              <input type="number" id="recipePrepMin" min="0" value="10" required />
+            </label>
+            <label>Cook Time (min)
+              <input type="number" id="recipeCookMin" min="0" value="20" required />
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="recipeLactoVeg" checked /> Lacto-vegetarian
+            </label>
+          </div>
+
+          <h3>Ingredients</h3>
+          <div id="recipeIngredientRows" class="ingredient-rows"></div>
+          <div class="form-actions-row">
+            <button type="button" id="addIngredientRowBtn" class="btn btn-secondary btn-sm">+ Add Ingredient Line</button>
+            <button type="button" id="addNewIngredientBtn" class="btn btn-secondary btn-sm">+ Add New Ingredient to Database</button>
+          </div>
+
+          <h3>Instructions</h3>
+          <label>One step per line
+            <textarea id="recipeInstructions" rows="5" placeholder="Step 1...&#10;Step 2..."></textarea>
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="saveRecipeBtn">Save Recipe</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" id="addIngredientPanel" style="display:none;">
+        <div class="panel-header-row">
+          <h2>Add New Ingredient</h2>
+          <button type="button" id="closeAddIngredientBtn" class="btn btn-secondary">Cancel</button>
+        </div>
+        <p class="note">
+          Search Open Food Facts to auto-fill nutrition per 100g, or enter it manually below. Calories/protein/carbs/fat
+          are required; micronutrients default to 0 if left blank. New ingredients can be measured in g, kg, oz, or lb
+          within recipes.
+        </p>
+        <div class="off-search-block">
+          <label class="off-search-label">Search Open Food Facts (optional)
+            <div class="off-search-row">
+              <input type="text" id="offSearchQuery" placeholder="e.g. peanut butter" />
+              <button type="button" id="offSearchBtn" class="btn btn-secondary">Search</button>
+            </div>
+          </label>
+          <div id="offSearchStatus" class="off-search-status" aria-live="polite"></div>
+          <ul id="offSearchResults" class="off-search-results"></ul>
+        </div>
+        <form id="addIngredientForm">
+          <div class="form-grid">
+            <label>Ingredient Name <input type="text" id="ingName" required /></label>
+            <label>Category
+              <select id="ingCategory">
+                <option value="Produce">Produce</option>
+                <option value="Dairy">Dairy</option>
+                <option value="Protein-Legumes">Protein / Legumes</option>
+                <option value="Pantry">Pantry / Dry Goods</option>
+                <option value="Other" selected>Other</option>
+              </select>
+            </label>
+            <label>Calories (kcal) <input type="number" step="0.1" id="ingCalories" required /></label>
+            <label>Protein (g) <input type="number" step="0.1" id="ingProtein" required /></label>
+            <label>Carbs (g) <input type="number" step="0.1" id="ingCarbs" required /></label>
+            <label>Fat (g) <input type="number" step="0.1" id="ingFat" required /></label>
+            <label>Fiber (g) <input type="number" step="0.1" id="ingFiber" value="0" /></label>
+            <label>Calcium (mg) <input type="number" step="0.1" id="ingCalcium" value="0" /></label>
+            <label>Iron (mg) <input type="number" step="0.1" id="ingIron" value="0" /></label>
+            <label>Vitamin D (mcg) <input type="number" step="0.1" id="ingVitaminD" value="0" /></label>
+            <label>Vitamin C (mg) <input type="number" step="0.1" id="ingVitaminC" value="0" /></label>
+            <label>Vitamin A (mcg RAE) <input type="number" step="0.1" id="ingVitaminA" value="0" /></label>
+            <label>Potassium (mg) <input type="number" step="0.1" id="ingPotassium" value="0" /></label>
+            <label>Vitamin B12 (mcg) <input type="number" step="0.1" id="ingVitaminB12" value="0" /></label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Ingredient</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer no-print">
+    <p>All nutrition figures are reasonable estimates derived from standard ingredient databases, not lab-exact values.</p>
+  </footer>
+
+  <script src="data/ingredients.js"></script>
+  <script src="data/fixed-items.js"></script>
+  <script src="data/recipes.js"></script>
+  <script src="nutrition.js"></script>
+  <script src="grocery.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

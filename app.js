@@ -1,0 +1,1118 @@
+/*
+ * APP.JS - UI, state management, rendering, localStorage persistence.
+ */
+
+(function () {
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const SATURDAY_INDEX = 6;
+  const STORAGE_KEY = 'familyMealPlanner.v1';
+  const CUSTOM_INGREDIENTS_KEY = 'familyMealPlanner.customIngredients.v1';
+  const CUSTOM_RECIPES_KEY = 'familyMealPlanner.customRecipes.v1';
+  const RECIPE_OVERRIDES_KEY = 'familyMealPlanner.recipeOverrides.v1';
+  const DELETED_RECIPES_KEY = 'familyMealPlanner.deletedRecipes.v1';
+
+  const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack' };
+  // Dinner and adult-lunch recipes share one combined pool: every recipe in
+  // this catalog is lacto-vegetarian, 4-6 servings, and <60 min total
+  // prep+cook, so the same recipe can be used as a dinner one night and as
+  // the "leftovers" adult lunch the next day. Catalog arrays are mutated in
+  // place (push/splice) so this mapping stays valid even after custom
+  // recipes are added/removed.
+  const MAIN_DISH_RECIPES = [...DINNER_RECIPES, ...ADULT_LUNCH_RECIPES];
+  const MEAL_CATALOGS = { dinner: MAIN_DISH_RECIPES, lunch: MAIN_DISH_RECIPES, snack: SNACK_RECIPES };
+
+  // Pristine snapshot of the built-in catalog, captured before any saved
+  // overrides are applied, so edited built-in recipes can be reverted.
+  const ORIGINAL_RECIPES_BY_ID = {};
+  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES].forEach(r => {
+    ORIGINAL_RECIPES_BY_ID[r.id] = JSON.parse(JSON.stringify(r));
+  });
+
+  // ---------- Custom ingredient / recipe persistence ----------
+
+  function loadCustomIngredients() {
+    try { return JSON.parse(localStorage.getItem(CUSTOM_INGREDIENTS_KEY)) || {}; }
+    catch (e) { console.warn('Failed to load custom ingredients.', e); return {}; }
+  }
+  function saveCustomIngredients(obj) {
+    localStorage.setItem(CUSTOM_INGREDIENTS_KEY, JSON.stringify(obj));
+  }
+  function loadCustomRecipes() {
+    try { return JSON.parse(localStorage.getItem(CUSTOM_RECIPES_KEY)) || []; }
+    catch (e) { console.warn('Failed to load custom recipes.', e); return []; }
+  }
+  function saveCustomRecipes(arr) {
+    localStorage.setItem(CUSTOM_RECIPES_KEY, JSON.stringify(arr));
+  }
+  // Edits to BUILT-IN recipes (not user-created ones) are stored separately,
+  // keyed by recipe id, so the original catalog data in data/recipes.js never
+  // needs to be touched and edits still survive a reload.
+  function loadRecipeOverrides() {
+    try { return JSON.parse(localStorage.getItem(RECIPE_OVERRIDES_KEY)) || {}; }
+    catch (e) { console.warn('Failed to load recipe overrides.', e); return {}; }
+  }
+  function saveRecipeOverrides(obj) {
+    localStorage.setItem(RECIPE_OVERRIDES_KEY, JSON.stringify(obj));
+  }
+  // Recipes (built-in OR custom) the user has deleted. Persisted so a
+  // deleted built-in recipe stays removed from the catalog across reloads,
+  // since data/recipes.js itself is never modified.
+  function loadDeletedRecipeIds() {
+    try { return JSON.parse(localStorage.getItem(DELETED_RECIPES_KEY)) || []; }
+    catch (e) { console.warn('Failed to load deleted recipe ids.', e); return []; }
+  }
+  function saveDeletedRecipeIds(arr) {
+    localStorage.setItem(DELETED_RECIPES_KEY, JSON.stringify(arr));
+  }
+
+  // Merge any previously-saved custom ingredients/recipes into the in-memory
+  // catalogs. Must run before RECIPES_BY_ID is built so new recipes are
+  // immediately selectable in the planner dropdowns.
+  function applyCustomData() {
+    const customIngredients = loadCustomIngredients();
+    Object.keys(customIngredients).forEach(name => {
+      INGREDIENT_DB[name] = customIngredients[name];
+    });
+
+    const deletedIds = new Set(loadDeletedRecipeIds());
+
+    const customRecipes = loadCustomRecipes();
+    customRecipes.forEach(r => {
+      if (deletedIds.has(r.id)) return; // user deleted this custom recipe
+      const catalog = MEAL_CATALOGS[r.mealType];
+      if (catalog && !catalog.some(existing => existing.id === r.id)) {
+        catalog.push(r);
+      }
+    });
+
+    const overrides = loadRecipeOverrides();
+    Object.keys(overrides).forEach(id => {
+      if (deletedIds.has(id)) return; // user deleted this edited built-in recipe
+      const override = overrides[id];
+      // Remove the original built-in entry wherever it currently lives, then
+      // reinsert the edited version (its meal type may have changed).
+      Object.values(MEAL_CATALOGS).forEach(catalog => {
+        const idx = catalog.findIndex(r => r.id === id);
+        if (idx >= 0) catalog.splice(idx, 1);
+      });
+      const target = MEAL_CATALOGS[override.mealType];
+      if (target) target.push(override);
+    });
+
+    // Remove any remaining (un-edited) built-in recipes the user deleted.
+    deletedIds.forEach(id => {
+      Object.values(MEAL_CATALOGS).forEach(catalog => {
+        const idx = catalog.findIndex(r => r.id === id);
+        if (idx >= 0) catalog.splice(idx, 1);
+      });
+    });
+  }
+  applyCustomData();
+
+  function slugify(str) {
+    return str.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'recipe';
+  }
+  function generateUniqueRecipeId(name) {
+    const base = slugify(name);
+    let id = base;
+    let n = 2;
+    while (RECIPES_BY_ID[id]) { id = `${base}-${n}`; n++; }
+    return id;
+  }
+
+  const ADULT_CALORIE_TARGET = 2000;
+  const ADULT_PROTEIN_TARGET = 140;
+
+  // General adult RDA reference values (not sex-specific); midpoints used
+  // where the spec gives a range.
+  const RDA = {
+    fiber: 28, calcium: 1000, iron: 8, vitaminD: 17.5, vitaminC: 82.5,
+    vitaminA: 800, potassium: 3000, vitaminB12: 2.4
+  };
+  const MICRO_DISPLAY = {
+    fiber: { label: 'Fiber', unit: 'g' },
+    calcium: { label: 'Calcium', unit: 'mg' },
+    iron: { label: 'Iron', unit: 'mg' },
+    vitaminD: { label: 'Vitamin D', unit: 'mcg' },
+    vitaminC: { label: 'Vitamin C', unit: 'mg' },
+    vitaminA: { label: 'Vitamin A', unit: 'mcg RAE' },
+    potassium: { label: 'Potassium', unit: 'mg' },
+    vitaminB12: { label: 'Vitamin B12', unit: 'mcg' }
+  };
+
+  // Merge all recipe catalogs into a single id -> recipe lookup map.
+  const RECIPES_BY_ID = {};
+  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES].forEach(r => { RECIPES_BY_ID[r.id] = r; });
+
+  // Shuffles a copy of the array (Fisher-Yates); used for weekly-plan
+  // generation and defaults so selections vary and avoid repeats where the
+  // catalog is large enough to support it.
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Builds a week of meal selections. Dinner (Sun-Fri) picks distinct
+  // recipes from the shared main-dish pool; each day's adult lunch defaults
+  // to the PREVIOUS day's dinner (leftovers), except Sunday's lunch (no
+  // weekday dinner precedes it) which gets its own pick. Saturday's locked
+  // pizza dinner still feeds Saturday-less cascading (Friday's dinner feeds
+  // Saturday's lunch).
+  function buildWeek(mainPool, snackPool1, snackPool2, vegPool) {
+    const dinnerIds = [];
+    for (let i = 0; i <= 5; i++) {
+      dinnerIds[i] = mainPool[i % mainPool.length].id;
+    }
+    // Sunday lunch has no preceding weekday dinner to inherit from - give it
+    // its own pick, preferring a recipe not already used as a dinner this week.
+    let sundayLunchId = mainPool.find(r => !dinnerIds.includes(r.id))?.id || mainPool[0].id;
+
+    const week = [];
+    for (let i = 0; i < 7; i++) {
+      const isSaturday = i === SATURDAY_INDEX;
+      let snack2Id = snackPool2[i % snackPool2.length].id;
+      const snack1Id = snackPool1[i % snackPool1.length].id;
+      if (snack2Id === snack1Id && snackPool2.length > 1) {
+        snack2Id = snackPool2[(i + 1) % snackPool2.length].id;
+      }
+      week.push({
+        lunchId: i === 0 ? sundayLunchId : dinnerIds[i - 1],
+        snack1Id,
+        snack2Id,
+        dinnerId: isSaturday ? null : dinnerIds[i],
+        toddlerVegetable: vegPool[i % vegPool.length],
+        isSaturday
+      });
+    }
+    return week;
+  }
+
+  function buildDefaultWeek() {
+    return buildWeek(MAIN_DISH_RECIPES, SNACK_RECIPES, SNACK_RECIPES, TODDLER_VEGETABLE_OPTIONS);
+  }
+
+  // Builds a randomized week for the "Generate Weekly Plan" button, drawing
+  // from the current catalog (built-in + any user-added recipes).
+  function generateRandomWeek() {
+    return buildWeek(
+      shuffleArray(MAIN_DISH_RECIPES),
+      shuffleArray(SNACK_RECIPES),
+      shuffleArray(SNACK_RECIPES),
+      shuffleArray(TODDLER_VEGETABLE_OPTIONS)
+    );
+  }
+
+  function defaultState() {
+    return {
+      week: buildDefaultWeek(),
+      makeGranolaBatch: true,
+      makeBroccoliBatch: true
+    };
+  }
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      if (!parsed.week || parsed.week.length !== 7) return defaultState();
+      return parsed;
+    } catch (e) {
+      console.warn('Failed to load saved plan, using defaults.', e);
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // ---------- Rendering ----------
+
+  function fmt(n, decimals) {
+    const d = decimals === undefined ? 0 : decimals;
+    return Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function capitalize(str) {
+    return str.replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function progressClass(pct) {
+    if (pct >= 100) return 'progress-good';
+    if (pct >= 80) return 'progress-warn';
+    return 'progress-bad';
+  }
+
+  function renderWeekGrid() {
+    const grid = document.getElementById('weekGrid');
+    grid.innerHTML = '';
+
+    const addCell = (html, extraClass) => {
+      const div = document.createElement('div');
+      div.className = 'grid-cell' + (extraClass ? ' ' + extraClass : '');
+      div.innerHTML = html;
+      grid.appendChild(div);
+    };
+
+    // Header row.
+    addCell('', 'row-label');
+    DAYS.forEach((day, i) => {
+      addCell(`${day}${i === SATURDAY_INDEX ? '<span class="sat-flag">Takeout pizza night</span>' : ''}`, 'day-header');
+    });
+
+    // Breakfast row (fixed).
+    addCell('Breakfast', 'row-label');
+    DAYS.forEach(() => {
+      addCell('<span class="fixed-text">1 serving granola<br>1 cup whole milk<br>1/4 cup blueberries</span>');
+    });
+
+    // Toddler lunch row (fixed + vegetable select).
+    addCell('Toddler Lunch', 'row-label');
+    DAYS.forEach((day, i) => {
+      const div = document.createElement('div');
+      div.className = 'grid-cell';
+      div.innerHTML = `<span class="fixed-text">3 broccoli bites<br>1 cup fruit<br>1/2 cup vegetable:</span>`;
+      const select = document.createElement('select');
+      select.className = 'toddler-veg-select';
+      select.dataset.day = i;
+      select.dataset.slot = 'toddlerVegetable';
+      TODDLER_VEGETABLE_OPTIONS.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = capitalize(v);
+        if (state.week[i].toddlerVegetable === v) opt.selected = true;
+        select.appendChild(opt);
+      });
+      div.appendChild(select);
+      grid.appendChild(div);
+    });
+
+    // Adult lunch row.
+    addSelectRow(grid, 'Adult Lunch', 'lunchId', MAIN_DISH_RECIPES);
+    // Snack 1 row.
+    addSelectRow(grid, 'Snack 1', 'snack1Id', SNACK_RECIPES);
+    // Snack 2 row.
+    addSelectRow(grid, 'Snack 2', 'snack2Id', SNACK_RECIPES);
+
+    // Dinner row (select, except Saturday locked).
+    addCell('Dinner', 'row-label');
+    DAYS.forEach((day, i) => {
+      const div = document.createElement('div');
+      div.className = 'grid-cell';
+      if (i === SATURDAY_INDEX) {
+        div.innerHTML = `<span class="locked-pill">🍕 ${TAKEOUT_PIZZA.name} (locked)</span><br><span class="fixed-text" style="font-size:0.72rem;">Excluded from nutrition totals</span>`;
+      } else {
+        const select = document.createElement('select');
+        select.className = 'meal-select';
+        select.dataset.day = i;
+        select.dataset.slot = 'dinnerId';
+        MAIN_DISH_RECIPES.forEach(r => {
+          const opt = document.createElement('option');
+          opt.value = r.id;
+          opt.textContent = r.name;
+          if (state.week[i].dinnerId === r.id) opt.selected = true;
+          select.appendChild(opt);
+        });
+        div.appendChild(select);
+      }
+      grid.appendChild(div);
+    });
+
+    // Adult macros row.
+    addCell('Adult Macros', 'row-label');
+    DAYS.forEach((day, i) => {
+      const div = document.createElement('div');
+      div.className = 'grid-cell macro-cell';
+      div.id = `macro-cell-${i}`;
+      grid.appendChild(div);
+    });
+
+    updateAllMacroCells();
+  }
+
+  function addSelectRow(grid, label, slotKey, catalog) {
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'grid-cell row-label';
+    labelDiv.textContent = label;
+    grid.appendChild(labelDiv);
+
+    DAYS.forEach((day, i) => {
+      const div = document.createElement('div');
+      div.className = 'grid-cell';
+      const select = document.createElement('select');
+      select.className = 'meal-select';
+      select.dataset.day = i;
+      select.dataset.slot = slotKey;
+      catalog.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.textContent = r.name;
+        if (state.week[i][slotKey] === r.id) opt.selected = true;
+        select.appendChild(opt);
+      });
+      div.appendChild(select);
+      grid.appendChild(div);
+    });
+  }
+
+  function updateAllMacroCells() {
+    for (let i = 0; i < 7; i++) updateMacroCell(i);
+  }
+
+  function updateMacroCell(dayIndex) {
+    const cell = document.getElementById(`macro-cell-${dayIndex}`);
+    if (!cell) return;
+    const day = state.week[dayIndex];
+    const nutrients = computeDayAdultNutrients(day, RECIPES_BY_ID);
+    const calPct = Math.min(200, (nutrients.calories / ADULT_CALORIE_TARGET) * 100);
+    const protPct = Math.min(200, (nutrients.protein / ADULT_PROTEIN_TARGET) * 100);
+    cell.innerHTML = `
+      <div class="macro-line"><span class="macro-label">Calories</span><span>${fmt(nutrients.calories)} / ${ADULT_CALORIE_TARGET}</span></div>
+      <div class="progress-bar"><div class="${progressClass(calPct)}" style="width:${Math.min(100, calPct)}%"></div></div>
+      <div class="macro-line"><span class="macro-label">Protein</span><span>${fmt(nutrients.protein, 1)}g / ${ADULT_PROTEIN_TARGET}g</span></div>
+      <div class="progress-bar"><div class="${progressClass(protPct)}" style="width:${Math.min(100, protPct)}%"></div></div>
+      <div class="macro-line"><span class="macro-label">Carbs</span><span>${fmt(nutrients.carbs, 1)}g</span></div>
+      <div class="macro-line"><span class="macro-label">Fat</span><span>${fmt(nutrients.fat, 1)}g</span></div>
+      <div class="macro-line"><span class="macro-label">Fiber</span><span>${fmt(nutrients.fiber, 1)}g</span></div>
+    `;
+  }
+
+  function renderMicronutrients() {
+    const container = document.getElementById('micronutrientTable');
+    const totals = {};
+    Object.keys(RDA).forEach(k => { totals[k] = 0; });
+
+    state.week.forEach(day => {
+      const nutrients = computeDayAdultNutrients(day, RECIPES_BY_ID);
+      Object.keys(RDA).forEach(k => { totals[k] += nutrients[k]; });
+    });
+
+    let rows = '';
+    Object.keys(RDA).forEach(k => {
+      const avg = totals[k] / 7;
+      const pct = (avg / RDA[k]) * 100;
+      const deficient = pct < 90;
+      rows += `<tr>
+        <td>${MICRO_DISPLAY[k].label}</td>
+        <td>${fmt(avg, 1)} ${MICRO_DISPLAY[k].unit}</td>
+        <td>${fmt(RDA[k], 1)} ${MICRO_DISPLAY[k].unit}</td>
+        <td>${fmt(pct, 0)}%</td>
+        <td>${deficient ? '<span class="flag-badge">⚠ BELOW 90% RDA</span>' : '<span class="ok-badge">OK</span>'}</td>
+      </tr>`;
+    });
+
+    container.innerHTML = `
+      <table class="nutrient-table">
+        <thead><tr><th>Nutrient</th><th>Weekly Avg / Day</th><th>RDA</th><th>% of RDA</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function renderGroceryList() {
+    const container = document.getElementById('groceryList');
+    const categories = buildGroceryList(state.week, RECIPES_BY_ID, {
+      makeGranolaBatch: state.makeGranolaBatch,
+      makeBroccoliBitesBatch: state.makeBroccoliBatch
+    });
+
+    const order = ['Produce', 'Dairy', 'Protein-Legumes', 'Pantry', 'Other'];
+    const categoryLabels = {
+      Produce: 'Produce', Dairy: 'Dairy', 'Protein-Legumes': 'Protein / Legumes',
+      Pantry: 'Pantry / Dry Goods', Other: 'Other'
+    };
+
+    let html = '';
+    order.forEach(cat => {
+      const items = categories[cat];
+      if (!items || !items.length) return;
+      items.sort((a, b) => a.name.localeCompare(b.name));
+      html += `<div class="grocery-category"><h3>${categoryLabels[cat]}</h3><ul>`;
+      items.forEach(item => {
+        html += `<li><span>${capitalize(item.name)}</span><span>${fmt(item.qty, 0)} ${item.unit}</span></li>`;
+      });
+      html += '</ul></div>';
+    });
+
+    container.innerHTML = html || '<p>No items.</p>';
+  }
+
+  // ---------- Recipe browser / add recipe / add ingredient ----------
+
+  let selectedRecipeId = null;
+  let recipeFilter = 'all';
+
+  function allRecipes() {
+    return [...MAIN_DISH_RECIPES, ...SNACK_RECIPES];
+  }
+
+  function renderRecipeList() {
+    const container = document.getElementById('recipeList');
+    const recipes = allRecipes()
+      .filter(r => recipeFilter === 'all' || r.mealType === recipeFilter)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    container.innerHTML = recipes.map(r => `
+      <button type="button" class="recipe-list-item${r.id === selectedRecipeId ? ' active' : ''}" data-recipe-id="${r.id}">
+        <span class="recipe-list-name">${r.name}${r.isCustom ? ' <span class="custom-tag">custom</span>' : ''}${r.isEdited ? ' <span class="custom-tag edited-tag">edited</span>' : ''}</span>
+        <span class="recipe-list-meta">${MEAL_TYPE_LABELS[r.mealType]} &middot; ${r.servings} servings</span>
+      </button>
+    `).join('') || '<p class="placeholder-text">No recipes match this filter.</p>';
+
+    if (selectedRecipeId && !RECIPES_BY_ID[selectedRecipeId]) selectedRecipeId = null;
+    renderRecipeDetail(selectedRecipeId);
+  }
+
+  function renderRecipeDetail(recipeId) {
+    const container = document.getElementById('recipeDetail');
+    const recipe = recipeId ? RECIPES_BY_ID[recipeId] : null;
+    if (!recipe) {
+      container.innerHTML = '<p class="placeholder-text">Select a recipe on the left to view its details.</p>';
+      return;
+    }
+    const n = recipePerServingNutrients(recipe);
+    container.innerHTML = `
+      <div class="recipe-detail-header">
+        <h3>${recipe.name}${recipe.isCustom ? ' <span class="custom-tag">custom</span>' : ''}${recipe.isEdited ? ' <span class="custom-tag edited-tag">edited</span>' : ''}</h3>
+        <div class="recipe-detail-meta">
+          ${MEAL_TYPE_LABELS[recipe.mealType]} &middot; ${recipe.servings} servings &middot;
+          Prep ${recipe.prepMin}min + Cook ${recipe.cookMin}min = ${recipe.prepMin + recipe.cookMin}min total
+          ${recipe.lactoVegetarian ? ' &middot; 🥛 Lacto-Vegetarian' : ''}
+        </div>
+      </div>
+      <div class="recipe-nutrition-grid">
+        <div><strong>${fmt(n.calories)}</strong><span>kcal/serving</span></div>
+        <div><strong>${fmt(n.protein, 1)}g</strong><span>protein</span></div>
+        <div><strong>${fmt(n.carbs, 1)}g</strong><span>carbs</span></div>
+        <div><strong>${fmt(n.fat, 1)}g</strong><span>fat</span></div>
+        <div><strong>${fmt(n.fiber, 1)}g</strong><span>fiber</span></div>
+      </div>
+      <h4>Ingredients</h4>
+      <ul class="recipe-ingredient-list">
+        ${recipe.ingredients.map(ing => `<li>${fmt(ing.qty, 2)} ${ing.unit} ${capitalize(ing.name)}</li>`).join('')}
+      </ul>
+      <h4>Instructions</h4>
+      <ol class="recipe-instruction-list">
+        ${recipe.instructions.map(step => `<li>${step}</li>`).join('')}
+      </ol>
+      <div class="recipe-detail-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="editRecipeBtn" data-recipe-id="${recipe.id}">✎ Edit this recipe</button>
+        ${`<button type="button" class="btn btn-danger btn-sm" id="deleteRecipeBtn" data-recipe-id="${recipe.id}">🗑 Delete this recipe</button>`}
+        ${recipe.isEdited ? `<button type="button" class="btn btn-secondary btn-sm" id="revertRecipeBtn" data-recipe-id="${recipe.id}">Revert to original version</button>` : ''}
+      </div>
+      <p class="note">Nutrition per serving is computed automatically from the ingredient list &mdash; estimates based on typical USDA-style values, not lab-exact.</p>
+    `;
+  }
+
+  // Deletes ANY recipe (built-in or user-added). Built-in deletions are
+  // persisted as an id blocklist (DELETED_RECIPES_KEY) since data/recipes.js
+  // itself is never modified; custom-recipe deletions simply drop the entry
+  // from the custom-recipes list, same as before. Any planner slot pointing
+  // at the deleted recipe is repaired by falling back to another recipe of
+  // the same slot type from the (now-updated) catalog.
+  function deleteRecipe(id) {
+    const recipe = RECIPES_BY_ID[id];
+    if (!recipe) return;
+    if (!confirm(`Delete "${recipe.name}"? This cannot be undone.`)) return;
+
+    const catalog = MEAL_CATALOGS[recipe.mealType];
+    const idx = catalog.findIndex(r => r.id === id);
+    if (idx >= 0) catalog.splice(idx, 1);
+    delete RECIPES_BY_ID[id];
+
+    if (recipe.isCustom) {
+      saveCustomRecipes(loadCustomRecipes().filter(r => r.id !== id));
+    } else {
+      // Built-in (possibly edited) recipe: drop any saved override and add
+      // it to the persistent deleted-ids list so it stays gone on reload.
+      const overrides = loadRecipeOverrides();
+      if (overrides[id]) { delete overrides[id]; saveRecipeOverrides(overrides); }
+      const deletedIds = loadDeletedRecipeIds();
+      if (!deletedIds.includes(id)) { deletedIds.push(id); saveDeletedRecipeIds(deletedIds); }
+    }
+
+    // Repair any planner slots pointing at the deleted recipe by falling
+    // back to another recipe of the same slot type, if one is still available.
+    let touchedPlanner = false;
+    const fallbackFor = {
+      lunchId: MAIN_DISH_RECIPES, snack1Id: SNACK_RECIPES, snack2Id: SNACK_RECIPES, dinnerId: MAIN_DISH_RECIPES
+    };
+    state.week.forEach(day => {
+      Object.keys(fallbackFor).forEach(key => {
+        if (day[key] === id) {
+          const pool = fallbackFor[key];
+          day[key] = pool.length ? pool[0].id : null;
+          touchedPlanner = true;
+        }
+      });
+    });
+    if (touchedPlanner) saveState();
+
+    selectedRecipeId = null;
+    renderRecipeList();
+    if (touchedPlanner) {
+      renderWeekGrid();
+      renderMicronutrients();
+      renderGroceryList();
+    }
+  }
+
+  function revertRecipeOverride(id) {
+    const original = ORIGINAL_RECIPES_BY_ID[id];
+    if (!original) return;
+
+    const overrides = loadRecipeOverrides();
+    delete overrides[id];
+    saveRecipeOverrides(overrides);
+
+    // Remove the currently-active (edited) version from whichever catalog it
+    // lives in, then reinsert a fresh copy of the pristine original.
+    Object.values(MEAL_CATALOGS).forEach(catalog => {
+      const idx = catalog.findIndex(r => r.id === id);
+      if (idx >= 0) catalog.splice(idx, 1);
+    });
+    const restored = JSON.parse(JSON.stringify(original));
+    MEAL_CATALOGS[restored.mealType].push(restored);
+    RECIPES_BY_ID[id] = restored;
+
+    selectedRecipeId = id;
+    renderRecipeList();
+    renderWeekGrid();
+    renderMicronutrients();
+    renderGroceryList();
+  }
+
+  // Units that always resolve via GENERIC_UNIT_GRAMS regardless of what the
+  // ingredient declares, so they're safe to always offer.
+  const SAFE_GENERIC_UNITS = ['g', 'oz', 'kg', 'lb', 'ml'];
+
+  function populateUnitSelect(selectEl, ingredientName, preferredUnit) {
+    const entry = INGREDIENT_DB[ingredientName];
+    const declared = entry && entry.units ? Object.keys(entry.units) : [];
+    const combined = Array.from(new Set([...declared, ...SAFE_GENERIC_UNITS]));
+    selectEl.innerHTML = combined.map(u => `<option value="${u}">${u}</option>`).join('');
+    if (preferredUnit && combined.includes(preferredUnit)) selectEl.value = preferredUnit;
+  }
+
+  function createIngredientRow(prefill) {
+    const row = document.createElement('div');
+    row.className = 'ingredient-row';
+
+    const select = document.createElement('select');
+    select.className = 'ingredient-name-select';
+    Object.keys(INGREDIENT_DB).sort().forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = capitalize(name);
+      select.appendChild(opt);
+    });
+    if (prefill && prefill.name && INGREDIENT_DB[prefill.name]) select.value = prefill.name;
+
+    const qtyInput = document.createElement('input');
+    qtyInput.type = 'number';
+    qtyInput.step = '0.01';
+    qtyInput.min = '0';
+    qtyInput.className = 'ingredient-qty-input';
+    qtyInput.value = prefill && prefill.qty !== undefined ? prefill.qty : 1;
+
+    const unitSelect = document.createElement('select');
+    unitSelect.className = 'ingredient-unit-select';
+    populateUnitSelect(unitSelect, select.value, prefill && prefill.unit);
+
+    select.addEventListener('change', () => populateUnitSelect(unitSelect, select.value));
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-secondary btn-sm remove-ingredient-row-btn';
+    removeBtn.textContent = '✕';
+    removeBtn.addEventListener('click', () => row.remove());
+
+    row.appendChild(select);
+    row.appendChild(qtyInput);
+    row.appendChild(unitSelect);
+    row.appendChild(removeBtn);
+    return row;
+  }
+
+  function resetIngredientRows(count) {
+    const container = document.getElementById('recipeIngredientRows');
+    container.innerHTML = '';
+    for (let i = 0; i < count; i++) container.appendChild(createIngredientRow());
+  }
+
+  let editingRecipeId = null;
+
+  function openAddRecipePanel() {
+    editingRecipeId = null;
+    document.getElementById('addRecipePanelTitle').textContent = 'Add New Recipe';
+    document.getElementById('saveRecipeBtn').textContent = 'Save Recipe';
+    document.getElementById('addRecipeForm').reset();
+    document.getElementById('recipeMealType').disabled = false;
+    resetIngredientRows(3);
+    showAddRecipePanel();
+  }
+
+  function openEditRecipePanel(recipe) {
+    editingRecipeId = recipe.id;
+    document.getElementById('addRecipePanelTitle').textContent = `Edit Recipe: ${recipe.name}`;
+    document.getElementById('saveRecipeBtn').textContent = 'Save Changes';
+    document.getElementById('recipeName').value = recipe.name;
+    document.getElementById('recipeMealType').value = recipe.mealType;
+    document.getElementById('recipeServings').value = recipe.servings;
+    document.getElementById('recipePrepMin').value = recipe.prepMin;
+    document.getElementById('recipeCookMin').value = recipe.cookMin;
+    document.getElementById('recipeLactoVeg').checked = !!recipe.lactoVegetarian;
+    document.getElementById('recipeInstructions').value = recipe.instructions.join('\n');
+
+    const container = document.getElementById('recipeIngredientRows');
+    container.innerHTML = '';
+    recipe.ingredients.forEach(ing => container.appendChild(createIngredientRow(ing)));
+
+    showAddRecipePanel();
+  }
+
+  function showAddRecipePanel() {
+    document.getElementById('addIngredientPanel').style.display = 'none';
+    const panel = document.getElementById('addRecipePanel');
+    panel.style.display = '';
+    if (!document.getElementById('recipeIngredientRows').children.length) resetIngredientRows(3);
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function hideAddRecipePanel() {
+    document.getElementById('addRecipePanel').style.display = 'none';
+    editingRecipeId = null;
+  }
+  function showAddIngredientPanel() {
+    document.getElementById('addIngredientPanel').style.display = '';
+    document.getElementById('offSearchQuery').value = '';
+    document.getElementById('offSearchStatus').textContent = '';
+    document.getElementById('offSearchStatus').className = 'off-search-status';
+    document.getElementById('offSearchResults').innerHTML = '';
+    offResults = [];
+    document.getElementById('addIngredientPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function hideAddIngredientPanel() {
+    document.getElementById('addIngredientPanel').style.display = 'none';
+  }
+
+  // Reads and validates the shared recipe form fields. Returns the parsed
+  // recipe data (without an id) on success, or null (after alerting) if
+  // validation fails.
+  function readRecipeFormFields() {
+    const name = document.getElementById('recipeName').value.trim();
+    const mealType = document.getElementById('recipeMealType').value;
+    const servings = Number(document.getElementById('recipeServings').value);
+    const prepMin = Number(document.getElementById('recipePrepMin').value) || 0;
+    const cookMin = Number(document.getElementById('recipeCookMin').value) || 0;
+    const lactoVegetarian = document.getElementById('recipeLactoVeg').checked;
+    const instructions = document.getElementById('recipeInstructions').value
+      .split('\n').map(s => s.trim()).filter(Boolean);
+
+    if (!name) { alert('Please enter a recipe name.'); return null; }
+    if (!servings || servings < 1) { alert('Servings must be at least 1.'); return null; }
+    if (!instructions.length) { alert('Please add at least one instruction step.'); return null; }
+
+    const rows = document.querySelectorAll('#recipeIngredientRows .ingredient-row');
+    if (!rows.length) { alert('Please add at least one ingredient.'); return null; }
+    const ingredients = [];
+    for (const row of rows) {
+      const ingName = row.querySelector('.ingredient-name-select').value;
+      const qty = Number(row.querySelector('.ingredient-qty-input').value);
+      const unit = row.querySelector('.ingredient-unit-select').value;
+      if (!ingName || !qty || qty <= 0 || !unit) {
+        alert('Each ingredient line needs an ingredient, a positive quantity, and a unit.');
+        return null;
+      }
+      ingredients.push({ name: ingName, qty, unit });
+    }
+
+    return { name, mealType, servings, prepMin, cookMin, lactoVegetarian, ingredients, instructions };
+  }
+
+  function moveRecipeBetweenCatalogs(id, newMealType, recipeObj) {
+    Object.values(MEAL_CATALOGS).forEach(catalog => {
+      const idx = catalog.findIndex(r => r.id === id);
+      if (idx >= 0) catalog.splice(idx, 1);
+    });
+    MEAL_CATALOGS[newMealType].push(recipeObj);
+    RECIPES_BY_ID[id] = recipeObj;
+  }
+
+  function handleAddRecipeSubmit(e) {
+    e.preventDefault();
+    const fields = readRecipeFormFields();
+    if (!fields) return;
+
+    if (editingRecipeId) {
+      const id = editingRecipeId;
+      const existing = RECIPES_BY_ID[id];
+      const wasCustom = !!(existing && existing.isCustom);
+      const updated = { id, ...fields };
+
+      if (wasCustom) {
+        updated.isCustom = true;
+        moveRecipeBetweenCatalogs(id, fields.mealType, updated);
+        const customRecipes = loadCustomRecipes();
+        const idx = customRecipes.findIndex(r => r.id === id);
+        if (idx >= 0) customRecipes[idx] = updated; else customRecipes.push(updated);
+        saveCustomRecipes(customRecipes);
+      } else {
+        updated.isEdited = true;
+        moveRecipeBetweenCatalogs(id, fields.mealType, updated);
+        const overrides = loadRecipeOverrides();
+        overrides[id] = updated;
+        saveRecipeOverrides(overrides);
+      }
+
+      hideAddRecipePanel();
+      renderWeekGrid();
+      selectedRecipeId = id;
+      renderRecipeList();
+      renderMicronutrients();
+      renderGroceryList();
+      alert(`"${updated.name}" was updated.`);
+      return;
+    }
+
+    const id = generateUniqueRecipeId(fields.name);
+    const recipe = { id, ...fields, isCustom: true };
+
+    MEAL_CATALOGS[fields.mealType].push(recipe);
+    RECIPES_BY_ID[id] = recipe;
+    const customRecipes = loadCustomRecipes();
+    customRecipes.push(recipe);
+    saveCustomRecipes(customRecipes);
+
+    hideAddRecipePanel();
+    renderWeekGrid();
+    selectedRecipeId = id;
+    recipeFilter = 'all';
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+    renderRecipeList();
+    alert(`"${recipe.name}" was added and is now selectable in the weekly planner dropdowns.`);
+  }
+
+  // ---------- Open Food Facts lookup ----------
+  // Client-side, no API key needed. Open Food Facts stores nutriments per
+  // 100g in plain SI base units (grams) regardless of the nutrient's usual
+  // display unit, so mg/mcg fields need a unit conversion after fetching.
+  //
+  // Two OFF search services are tried, in order, since availability of each
+  // can vary by network/deployment:
+  //   1. The current "search-a-licious" full-text search service
+  //      (search.openfoodfacts.org) - returns { hits: [...] }.
+  //   2. The legacy CGI search endpoint (world.openfoodfacts.org/cgi/search.pl,
+  //      which requires action=process to actually run the search rather than
+  //      list all products) - returns { products: [...] }. Retried once since
+  //      this legacy endpoint is occasionally flaky (transient 503s).
+  // If both fail (offline, blocked, or no results), the UI falls back to
+  // manual entry with a clear explanatory message.
+  let offResults = [];
+
+  function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+  async function searchOffViaSearchALicious(query) {
+    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(query)}&page_size=10`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Open Food Facts search request failed (${res.status})`);
+    const data = await res.json();
+    return Array.isArray(data.hits) ? data.hits : [];
+  }
+
+  async function searchOffViaLegacyCgi(query) {
+    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=10`;
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Open Food Facts request failed (${res.status})`);
+        const data = await res.json();
+        return Array.isArray(data.products) ? data.products : [];
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) await sleep(800);
+      }
+    }
+    throw lastErr;
+  }
+
+  async function searchOpenFoodFacts(query) {
+    try {
+      return await searchOffViaSearchALicious(query);
+    } catch (err) {
+      console.warn('Open Food Facts search-a-licious lookup failed, falling back to legacy search.', err);
+      return await searchOffViaLegacyCgi(query);
+    }
+  }
+
+  // grams-per-100g (OFF's native unit) -> the unit our ingredient DB uses.
+  function gramsTo(value, factor) {
+    return typeof value === 'number' ? value * factor : 0;
+  }
+
+  function nutrimentsToPer100g(nutriments) {
+    const n = nutriments || {};
+    return {
+      calories: n['energy-kcal_100g'] ?? n['energy-kcal'] ?? 0,
+      protein: n['proteins_100g'] ?? 0,
+      carbs: n['carbohydrates_100g'] ?? 0,
+      fat: n['fat_100g'] ?? 0,
+      fiber: n['fiber_100g'] ?? 0,
+      calcium: gramsTo(n['calcium_100g'], 1000),       // g -> mg
+      iron: gramsTo(n['iron_100g'], 1000),               // g -> mg
+      vitaminD: gramsTo(n['vitamin-d_100g'], 1e6),       // g -> mcg
+      vitaminC: gramsTo(n['vitamin-c_100g'], 1000),      // g -> mg
+      vitaminA: gramsTo(n['vitamin-a_100g'], 1e6),       // g -> mcg RAE (approx)
+      potassium: gramsTo(n['potassium_100g'], 1000),     // g -> mg
+      vitaminB12: gramsTo(n['vitamin-b12_100g'], 1e6)    // g -> mcg
+    };
+  }
+
+  function round1(n) { return Math.round((n + Number.EPSILON) * 10) / 10; }
+
+  function offBrandLabel(product) {
+    const b = product.brands;
+    if (!b) return '';
+    return Array.isArray(b) ? b.join(', ') : String(b);
+  }
+
+  function fillIngredientFormFromOffProduct(product) {
+    const per100g = nutrimentsToPer100g(product.nutriments);
+    const fieldMap = {
+      ingCalories: 'calories', ingProtein: 'protein', ingCarbs: 'carbs', ingFat: 'fat',
+      ingFiber: 'fiber', ingCalcium: 'calcium', ingIron: 'iron', ingVitaminD: 'vitaminD',
+      ingVitaminC: 'vitaminC', ingVitaminA: 'vitaminA', ingPotassium: 'potassium', ingVitaminB12: 'vitaminB12'
+    };
+    Object.keys(fieldMap).forEach(fieldId => {
+      document.getElementById(fieldId).value = round1(per100g[fieldMap[fieldId]] || 0);
+    });
+    if (!document.getElementById('ingName').value.trim()) {
+      document.getElementById('ingName').value = product.product_name || '';
+    }
+    const status = document.getElementById('offSearchStatus');
+    const label = [product.product_name, offBrandLabel(product)].filter(Boolean).join(' — ');
+    status.textContent = `✓ Filled nutrition from Open Food Facts: "${label}". Review the values below (especially if some were missing/defaulted to 0), then Save.`;
+    status.className = 'off-search-status off-search-status-ok';
+    document.getElementById('offSearchResults').innerHTML = '';
+  }
+
+  function renderOffResults(products) {
+    const list = document.getElementById('offSearchResults');
+    offResults = products;
+    if (!products.length) {
+      list.innerHTML = '';
+      return;
+    }
+    list.innerHTML = products.map((p, i) => `
+      <li class="off-result-item" data-off-index="${i}">
+        <span class="off-result-name">${p.product_name || '(unnamed product)'}</span>
+        <span class="off-result-brand">${offBrandLabel(p)}${p.nutriments && p.nutriments['energy-kcal_100g'] != null ? ` &middot; ${Math.round(p.nutriments['energy-kcal_100g'])} kcal/100g` : ''}</span>
+      </li>
+    `).join('');
+  }
+
+  async function handleOffSearch() {
+    const query = document.getElementById('offSearchQuery').value.trim();
+    const status = document.getElementById('offSearchStatus');
+    const list = document.getElementById('offSearchResults');
+    list.innerHTML = '';
+    if (!query) { status.textContent = 'Enter a food name to search first.'; status.className = 'off-search-status'; return; }
+    status.textContent = 'Searching Open Food Facts…';
+    status.className = 'off-search-status';
+    try {
+      const products = await searchOpenFoodFacts(query);
+      if (!products.length) {
+        status.textContent = `No Open Food Facts results for "${query}". You can enter nutrition values manually below.`;
+        status.className = 'off-search-status off-search-status-warn';
+        return;
+      }
+      status.textContent = `Found ${products.length} result${products.length === 1 ? '' : 's'} — pick one to auto-fill nutrition, or enter values manually below.`;
+      renderOffResults(products);
+    } catch (err) {
+      console.warn('Open Food Facts lookup failed.', err);
+      status.textContent = 'Could not reach Open Food Facts (network/API error). Please enter nutrition values manually below.';
+      status.className = 'off-search-status off-search-status-warn';
+    }
+  }
+
+  function handleAddIngredientSubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('ingName').value.trim().toLowerCase();
+    if (!name) { alert('Please enter an ingredient name.'); return; }
+    if (INGREDIENT_DB[name]) {
+      alert('An ingredient with this name already exists. Please choose a different name or use the existing ingredient.');
+      return;
+    }
+    const num = id => { const v = document.getElementById(id).value; return v === '' ? 0 : Number(v); };
+    const calories = num('ingCalories'), protein = num('ingProtein'), carbs = num('ingCarbs'), fat = num('ingFat');
+    if ([calories, protein, carbs, fat].some(v => isNaN(v))) {
+      alert('Please enter valid numbers for calories/protein/carbs/fat.');
+      return;
+    }
+
+    const entry = {
+      category: document.getElementById('ingCategory').value || 'Other',
+      per100g: {
+        calories, protein, carbs, fat,
+        fiber: num('ingFiber'), calcium: num('ingCalcium'), iron: num('ingIron'),
+        vitaminD: num('ingVitaminD'), vitaminC: num('ingVitaminC'), vitaminA: num('ingVitaminA'),
+        potassium: num('ingPotassium'), vitaminB12: num('ingVitaminB12')
+      },
+      units: {}
+    };
+
+    INGREDIENT_DB[name] = entry;
+    const customIngredients = loadCustomIngredients();
+    customIngredients[name] = entry;
+    saveCustomIngredients(customIngredients);
+
+    document.getElementById('addIngredientForm').reset();
+    hideAddIngredientPanel();
+
+    document.querySelectorAll('.ingredient-name-select').forEach(sel => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = capitalize(name);
+      sel.appendChild(opt);
+    });
+    document.getElementById('recipeIngredientRows').appendChild(createIngredientRow({ name, unit: 'g' }));
+    alert(`"${capitalize(name)}" was added to the ingredient database and added as a new ingredient line.`);
+  }
+
+  // ---------- Event handling ----------
+
+  function handleGridChange(e) {
+    const target = e.target;
+    if (!target.matches('select')) return;
+    const dayIndex = Number(target.dataset.day);
+    const slot = target.dataset.slot;
+    state.week[dayIndex][slot] = target.value;
+
+    // Leftover cascade: changing a weekday dinner defaults the FOLLOWING
+    // day's adult lunch to the same recipe (still overridable via its own
+    // dropdown afterward). Saturday's dinner is locked pizza and has no
+    // select, so this only ever fires for days 0-5 (Sun-Fri).
+    if (slot === 'dinnerId') {
+      const nextIndex = (dayIndex + 1) % 7;
+      state.week[nextIndex].lunchId = target.value;
+      const nextLunchSelect = document.querySelector(`select[data-day="${nextIndex}"][data-slot="lunchId"]`);
+      if (nextLunchSelect) nextLunchSelect.value = target.value;
+      updateMacroCell(nextIndex);
+    }
+
+    saveState();
+    updateMacroCell(dayIndex);
+    renderMicronutrients();
+    renderGroceryList();
+  }
+
+  function handleBatchCheckboxChange() {
+    state.makeGranolaBatch = document.getElementById('makeGranolaBatch').checked;
+    state.makeBroccoliBatch = document.getElementById('makeBroccoliBatch').checked;
+    saveState();
+    renderGroceryList();
+  }
+
+  function handleReset() {
+    if (!confirm('Reset the whole week to the default plan? This cannot be undone.')) return;
+    state = defaultState();
+    saveState();
+    renderAll();
+  }
+
+  function handleGeneratePlan() {
+    if (!confirm('Generate a new random weekly plan? This replaces your current lunch/snack/dinner selections (Saturday dinner stays Takeout Pizza).')) return;
+    state.week = generateRandomWeek();
+    saveState();
+    renderAll();
+  }
+
+  function renderAll() {
+    renderWeekGrid();
+    renderMicronutrients();
+    renderGroceryList();
+    document.getElementById('makeGranolaBatch').checked = state.makeGranolaBatch;
+    document.getElementById('makeBroccoliBatch').checked = state.makeBroccoliBatch;
+  }
+
+  function initRecipeBrowser() {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        const view = btn.dataset.view;
+        document.getElementById('plannerView').style.display = view === 'planner' ? '' : 'none';
+        document.getElementById('recipesView').style.display = view === 'recipes' ? '' : 'none';
+        if (view === 'recipes') renderRecipeList();
+      });
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        recipeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderRecipeList();
+      });
+    });
+
+    document.getElementById('recipeList').addEventListener('click', e => {
+      const item = e.target.closest('.recipe-list-item');
+      if (!item) return;
+      selectedRecipeId = item.dataset.recipeId;
+      renderRecipeList();
+    });
+
+    document.getElementById('recipeDetail').addEventListener('click', e => {
+      if (e.target && e.target.id === 'deleteRecipeBtn') {
+        deleteRecipe(e.target.dataset.recipeId);
+      }
+      if (e.target && e.target.id === 'editRecipeBtn') {
+        const recipe = RECIPES_BY_ID[e.target.dataset.recipeId];
+        if (recipe) openEditRecipePanel(recipe);
+      }
+      if (e.target && e.target.id === 'revertRecipeBtn') {
+        if (!confirm('Revert this recipe to its original built-in version? Your edits will be lost.')) return;
+        revertRecipeOverride(e.target.dataset.recipeId);
+      }
+    });
+
+    document.getElementById('showAddRecipeBtn').addEventListener('click', openAddRecipePanel);
+    document.getElementById('closeAddRecipeBtn').addEventListener('click', hideAddRecipePanel);
+    document.getElementById('addNewIngredientBtn').addEventListener('click', showAddIngredientPanel);
+    document.getElementById('closeAddIngredientBtn').addEventListener('click', hideAddIngredientPanel);
+    document.getElementById('addIngredientRowBtn').addEventListener('click', () => {
+      document.getElementById('recipeIngredientRows').appendChild(createIngredientRow());
+    });
+    document.getElementById('addRecipeForm').addEventListener('submit', handleAddRecipeSubmit);
+    document.getElementById('addIngredientForm').addEventListener('submit', handleAddIngredientSubmit);
+    document.getElementById('offSearchBtn').addEventListener('click', handleOffSearch);
+    document.getElementById('offSearchQuery').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleOffSearch(); }
+    });
+    document.getElementById('offSearchResults').addEventListener('click', e => {
+      const item = e.target.closest('.off-result-item');
+      if (!item) return;
+      const product = offResults[Number(item.dataset.offIndex)];
+      if (product) fillIngredientFormFromOffProduct(product);
+    });
+  }
+
+  function init() {
+    document.getElementById('weekGrid').addEventListener('change', handleGridChange);
+    document.getElementById('resetBtn').addEventListener('click', handleReset);
+    document.getElementById('generatePlanBtn').addEventListener('click', handleGeneratePlan);
+    document.getElementById('makeGranolaBatch').addEventListener('change', handleBatchCheckboxChange);
+    document.getElementById('makeBroccoliBatch').addEventListener('change', handleBatchCheckboxChange);
+    document.getElementById('printGroceryBtn').addEventListener('click', () => window.print());
+    initRecipeBrowser();
+    renderAll();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
