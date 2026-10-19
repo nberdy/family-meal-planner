@@ -417,6 +417,7 @@ form label.checkbox-label {
 }
 
 form input[type="text"],
+form input[type="password"],
 form input[type="number"],
 form select,
 form textarea {
@@ -439,7 +440,15 @@ form textarea { resize: vertical; }
 }
 .off-search-label { font-size: 0.82rem; font-weight: 600; color: var(--color-muted); }
 .off-search-row { display: flex; gap: 0.5rem; margin-top: 0.3rem; }
-.off-search-row input[type="text"] { flex: 1; }
+.off-search-row input[type="text"],
+.off-search-row input[type="password"] {
+  flex: 1;
+  color: var(--color-text);
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: white;
+}
 .off-search-status { font-size: 0.82rem; margin-top: 0.5rem; color: var(--color-muted); min-height: 1.1em; }
 .off-search-status-ok { color: var(--color-success, #1a7f37); font-weight: 600; }
 .off-search-status-warn { color: var(--color-danger, #c0392b); font-weight: 600; }
@@ -458,6 +467,31 @@ form textarea { resize: vertical; }
 .off-result-item:hover { border-color: var(--color-primary, #2f6f4f); background: #f3f8f5; }
 .off-result-name { font-weight: 600; }
 .off-result-brand { color: var(--color-muted); font-size: 0.78rem; white-space: nowrap; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 24, 17, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4rem 1rem;
+  z-index: 100;
+}
+.modal-box {
+  background: var(--color-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem 1.5rem;
+  max-width: 480px;
+  width: 100%;
+}
+.modal-box code {
+  background: var(--color-bg);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  font-size: 0.85em;
+}
 
 .ingredient-rows { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
 

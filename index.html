@@ -12,8 +12,32 @@
     <div class="header-actions">
       <button id="generatePlanBtn" class="btn btn-primary">🎲 Generate Weekly Plan</button>
       <button id="resetBtn" class="btn btn-secondary">Reset to Default Week</button>
+      <button id="settingsBtn" class="btn btn-secondary" title="Settings">⚙️ Settings</button>
     </div>
   </header>
+
+  <div id="settingsModal" class="modal-overlay no-print" style="display:none;">
+    <div class="modal-box">
+      <div class="panel-header-row">
+        <h2>Settings</h2>
+        <button type="button" id="closeSettingsBtn" class="btn btn-secondary">Close</button>
+      </div>
+      <p class="note">
+        Ingredient nutrition lookup uses the USDA FoodData Central (FDC) API. A free API key is required.
+        Get one at <a href="https://fdc.nal.usda.gov/api-key-signup.html" target="_blank" rel="noopener">fdc.nal.usda.gov/api-key-signup.html</a>
+        and paste it below. The key is saved only in this browser's <code>localStorage</code> — it is never
+        written to any file or sent anywhere except directly to the official USDA FDC API.
+      </p>
+      <label class="off-search-label">USDA FDC API Key
+        <div class="off-search-row">
+          <input type="password" id="usdaApiKeyInput" placeholder="Paste your FDC API key" autocomplete="off" />
+          <button type="button" id="saveUsdaKeyBtn" class="btn btn-primary">Save</button>
+          <button type="button" id="clearUsdaKeyBtn" class="btn btn-secondary">Clear</button>
+        </div>
+      </label>
+      <div id="usdaKeyStatus" class="off-search-status" aria-live="polite"></div>
+    </div>
+  </div>
 
   <nav class="view-tabs no-print">
     <button type="button" class="tab-btn active" data-view="planner">📅 Weekly Planner</button>
@@ -122,19 +146,19 @@
           <button type="button" id="closeAddIngredientBtn" class="btn btn-secondary">Cancel</button>
         </div>
         <p class="note">
-          Search Open Food Facts to auto-fill nutrition per 100g, or enter it manually below. Calories/protein/carbs/fat
+          Search USDA FoodData Central to auto-fill nutrition per 100g, or enter it manually below. Calories/protein/carbs/fat
           are required; micronutrients default to 0 if left blank. New ingredients can be measured in g, kg, oz, or lb
-          within recipes.
+          within recipes. The USDA lookup requires a free API key — set one in ⚙️ Settings first.
         </p>
         <div class="off-search-block">
-          <label class="off-search-label">Search Open Food Facts (optional)
+          <label class="off-search-label">Search USDA FoodData Central (optional)
             <div class="off-search-row">
-              <input type="text" id="offSearchQuery" placeholder="e.g. peanut butter" />
-              <button type="button" id="offSearchBtn" class="btn btn-secondary">Search</button>
+              <input type="text" id="fdcSearchQuery" placeholder="e.g. avocado raw" />
+              <button type="button" id="fdcSearchBtn" class="btn btn-secondary">Search</button>
             </div>
           </label>
-          <div id="offSearchStatus" class="off-search-status" aria-live="polite"></div>
-          <ul id="offSearchResults" class="off-search-results"></ul>
+          <div id="fdcSearchStatus" class="off-search-status" aria-live="polite"></div>
+          <ul id="fdcSearchResults" class="off-search-results"></ul>
         </div>
         <form id="addIngredientForm">
           <div class="form-grid">

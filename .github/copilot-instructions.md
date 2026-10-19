@@ -51,15 +51,38 @@ For every ingredient in a new recipe:
    existing entry whenever the pasted ingredient is clearly the same food
    (e.g. "diced tomatoes" → `tomato`, "corn tortillas" → `tortillas`) rather
    than creating near-duplicate entries.
-2. **If missing, resolve via Open Food Facts** (the same approach used by the
-   app's in-browser "Add New Ingredient" feature): query
-   `https://world.openfoodfacts.org/cgi/search.pl?search_terms=<name>&search_simple=1&action=process&json=1`
-   (or the v2 product API), pick the best-matching product (prefer a plain/
-   generic result over a heavily branded one), and pull `nutriments` fields
-   per 100g: `energy-kcal_100g`, `proteins_100g`, `carbohydrates_100g`,
-   `fat_100g`, `fiber_100g`, plus whatever of calcium/iron/vitamin D/vitamin
-   C/vitamin A/potassium/vitamin B12 are present. Missing fields default to
-   `0`. Add the result to `data/ingredients.js` in the standard shape:
+2. **If missing, resolve via USDA FoodData Central (FDC)** (the same source
+   used by the app's in-browser "Add New Ingredient" feature). This requires
+   a free API key (https://fdc.nal.usda.gov/api-key-signup.html):
+   - **In the browser app**, the key is read from `localStorage` (set once
+     by the user via the ⚙️ Settings panel) — no action needed from you there.
+   - **When operating via chat** (no browser context), you have no access to
+     the user's saved browser key. If a lookup is needed, ask the user to
+     paste their FDC API key into the conversation for that session's use
+     only. **Never write the key to any committed file, commit message, or
+     log** — use it only as an in-memory value for the API call(s) needed,
+     then discard it.
+   - Query: `GET https://api.nal.usda.gov/fdc/v1/foods/search?query=<name>&dataType=Foundation,SR%20Legacy&pageSize=10&api_key=<key>`.
+     Prefer `Foundation`/`SR Legacy` results (generic ingredient data) over
+     branded products when available. Pick the best-matching food from
+     `foods[]`.
+   - Map `foodNutrients[]` entries (matched by `nutrientId`, value is per
+     100g) to our fields:
+     - `1008` Energy → `calories` (kcal)
+     - `1003` Protein → `protein` (g)
+     - `1005` Carbohydrate, by difference → `carbs` (g)
+     - `1004` Total lipid (fat) → `fat` (g)
+     - `1079` Fiber, total dietary → `fiber` (g)
+     - `1087` Calcium, Ca → `calcium` (mg)
+     - `1089` Iron, Fe → `iron` (mg)
+     - `1114` Vitamin D (D2 + D3) → `vitaminD` (mcg)
+     - `1162` Vitamin C → `vitaminC` (mg)
+     - `1106` Vitamin A, RAE → `vitaminA` (mcg)
+     - `1092` Potassium, K → `potassium` (mg)
+     - `1178` Vitamin B-12 → `vitaminB12` (mcg)
+
+     Missing fields default to `0`. Add the result to `data/ingredients.js`
+     in the standard shape:
    ```js
    'new ingredient': {
      category: 'Produce' | 'Dairy' | 'Protein-Legumes' | 'Pantry' | 'Other',
@@ -70,13 +93,12 @@ For every ingredient in a new recipe:
    Estimate reasonable unit-to-gram conversions (a typical "each"/"cup"/
    "tbsp" weight for that food) the same way the rest of the file does —
    these are approximations, not lab-exact.
-3. **Only if the OFF lookup fails or returns no usable match** (network
-   error, no results, or nothing with usable nutriment data — OFF's public
-   API has in the past rate-limited/blocked anonymous requests from some
-   environments), fall back to well-known standard/USDA-style approximate
-   values for that food, used the same way manual entry works in-app. State
-   clearly in your response that the OFF lookup failed and manual/estimated
-   values were used instead, and why.
+3. **Only if the FDC lookup fails or returns no usable match** (no API key
+   available for this session, network error, no results, or nothing with
+   usable nutrient data), fall back to well-known standard/USDA-style
+   approximate values for that food, used the same way manual entry works
+   in-app. State clearly in your response that the FDC lookup wasn't
+   possible/failed and manual/estimated values were used instead, and why.
 
 ## 3. Hard constraints — validate before adding
 

@@ -691,11 +691,11 @@
   }
   function showAddIngredientPanel() {
     document.getElementById('addIngredientPanel').style.display = '';
-    document.getElementById('offSearchQuery').value = '';
-    document.getElementById('offSearchStatus').textContent = '';
-    document.getElementById('offSearchStatus').className = 'off-search-status';
-    document.getElementById('offSearchResults').innerHTML = '';
-    offResults = [];
+    document.getElementById('fdcSearchQuery').value = '';
+    document.getElementById('fdcSearchStatus').textContent = '';
+    document.getElementById('fdcSearchStatus').className = 'off-search-status';
+    document.getElementById('fdcSearchResults').innerHTML = '';
+    fdcResults = [];
     document.getElementById('addIngredientPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function hideAddIngredientPanel() {
@@ -799,92 +799,68 @@
     alert(`"${recipe.name}" was added and is now selectable in the weekly planner dropdowns.`);
   }
 
-  // ---------- Open Food Facts lookup ----------
-  // Client-side, no API key needed. Open Food Facts stores nutriments per
-  // 100g in plain SI base units (grams) regardless of the nutrient's usual
-  // display unit, so mg/mcg fields need a unit conversion after fetching.
-  //
-  // Two OFF search services are tried, in order, since availability of each
-  // can vary by network/deployment:
-  //   1. The current "search-a-licious" full-text search service
-  //      (search.openfoodfacts.org) - returns { hits: [...] }.
-  //   2. The legacy CGI search endpoint (world.openfoodfacts.org/cgi/search.pl,
-  //      which requires action=process to actually run the search rather than
-  //      list all products) - returns { products: [...] }. Retried once since
-  //      this legacy endpoint is occasionally flaky (transient 503s).
-  // If both fail (offline, blocked, or no results), the UI falls back to
-  // manual entry with a clear explanatory message.
-  let offResults = [];
+  // ---------- USDA FoodData Central (FDC) lookup ----------
+  // Requires a free API key (https://fdc.nal.usda.gov/api-key-signup.html),
+  // which the user pastes into the Settings panel. The key is read from
+  // localStorage at call time and is NEVER hardcoded or written to a file -
+  // it is sent only directly to api.nal.usda.gov over HTTPS.
+  const USDA_KEY_STORAGE_KEY = 'usdaApiKey';
+  const USDA_API_BASE = 'https://api.nal.usda.gov/fdc/v1';
 
-  function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+  // FDC nutrient IDs (foodNutrients[].nutrientId) -> our per100g field names,
+  // plus the unit each nutrient is natively reported in by the API.
+  const USDA_NUTRIENT_ID_MAP = {
+    1008: { field: 'calories' },   // Energy (kcal)
+    1003: { field: 'protein' },    // Protein (g)
+    1005: { field: 'carbs' },      // Carbohydrate, by difference (g)
+    1004: { field: 'fat' },        // Total lipid (fat) (g)
+    1079: { field: 'fiber' },      // Fiber, total dietary (g)
+    1087: { field: 'calcium' },    // Calcium, Ca (mg)
+    1089: { field: 'iron' },       // Iron, Fe (mg)
+    1114: { field: 'vitaminD' },   // Vitamin D (D2 + D3) (mcg)
+    1162: { field: 'vitaminC' },   // Vitamin C, total ascorbic acid (mg)
+    1106: { field: 'vitaminA' },   // Vitamin A, RAE (mcg)
+    1092: { field: 'potassium' },  // Potassium, K (mg)
+    1178: { field: 'vitaminB12' } // Vitamin B-12 (mcg)
+  };
 
-  async function searchOffViaSearchALicious(query) {
-    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(query)}&page_size=10`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Open Food Facts search request failed (${res.status})`);
-    const data = await res.json();
-    return Array.isArray(data.hits) ? data.hits : [];
-  }
+  let fdcResults = [];
 
-  async function searchOffViaLegacyCgi(query) {
-    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=10`;
-    let lastErr;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`Open Food Facts request failed (${res.status})`);
-        const data = await res.json();
-        return Array.isArray(data.products) ? data.products : [];
-      } catch (err) {
-        lastErr = err;
-        if (attempt === 0) await sleep(800);
-      }
-    }
-    throw lastErr;
-  }
-
-  async function searchOpenFoodFacts(query) {
-    try {
-      return await searchOffViaSearchALicious(query);
-    } catch (err) {
-      console.warn('Open Food Facts search-a-licious lookup failed, falling back to legacy search.', err);
-      return await searchOffViaLegacyCgi(query);
-    }
-  }
-
-  // grams-per-100g (OFF's native unit) -> the unit our ingredient DB uses.
-  function gramsTo(value, factor) {
-    return typeof value === 'number' ? value * factor : 0;
-  }
-
-  function nutrimentsToPer100g(nutriments) {
-    const n = nutriments || {};
-    return {
-      calories: n['energy-kcal_100g'] ?? n['energy-kcal'] ?? 0,
-      protein: n['proteins_100g'] ?? 0,
-      carbs: n['carbohydrates_100g'] ?? 0,
-      fat: n['fat_100g'] ?? 0,
-      fiber: n['fiber_100g'] ?? 0,
-      calcium: gramsTo(n['calcium_100g'], 1000),       // g -> mg
-      iron: gramsTo(n['iron_100g'], 1000),               // g -> mg
-      vitaminD: gramsTo(n['vitamin-d_100g'], 1e6),       // g -> mcg
-      vitaminC: gramsTo(n['vitamin-c_100g'], 1000),      // g -> mg
-      vitaminA: gramsTo(n['vitamin-a_100g'], 1e6),       // g -> mcg RAE (approx)
-      potassium: gramsTo(n['potassium_100g'], 1000),     // g -> mg
-      vitaminB12: gramsTo(n['vitamin-b12_100g'], 1e6)    // g -> mcg
-    };
+  function getUsdaApiKey() {
+    return (localStorage.getItem(USDA_KEY_STORAGE_KEY) || '').trim();
   }
 
   function round1(n) { return Math.round((n + Number.EPSILON) * 10) / 10; }
 
-  function offBrandLabel(product) {
-    const b = product.brands;
-    if (!b) return '';
-    return Array.isArray(b) ? b.join(', ') : String(b);
+  function foodNutrientsToPer100g(foodNutrients) {
+    const per100g = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, calcium: 0, iron: 0, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 0, vitaminB12: 0 };
+    (foodNutrients || []).forEach(n => {
+      const id = n.nutrientId ?? n.nutrient?.id;
+      const mapping = USDA_NUTRIENT_ID_MAP[id];
+      if (!mapping) return;
+      const value = n.value ?? n.amount;
+      if (typeof value === 'number') per100g[mapping.field] = value;
+    });
+    return per100g;
   }
 
-  function fillIngredientFormFromOffProduct(product) {
-    const per100g = nutrimentsToPer100g(product.nutriments);
+  async function searchUsdaFdc(query) {
+    const apiKey = getUsdaApiKey();
+    if (!apiKey) throw new Error('NO_API_KEY');
+    const url = `${USDA_API_BASE}/foods/search?query=${encodeURIComponent(query)}&dataType=Foundation,SR%20Legacy&pageSize=10&api_key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url);
+    if (res.status === 403) throw new Error('INVALID_API_KEY');
+    if (!res.ok) throw new Error(`USDA FDC request failed (${res.status})`);
+    const data = await res.json();
+    return Array.isArray(data.foods) ? data.foods : [];
+  }
+
+  function fdcBrandLabel(food) {
+    return food.brandOwner || food.brandName || '';
+  }
+
+  function fillIngredientFormFromFdcFood(food) {
+    const per100g = foodNutrientsToPer100g(food.foodNutrients);
     const fieldMap = {
       ingCalories: 'calories', ingProtein: 'protein', ingCarbs: 'carbs', ingFat: 'fat',
       ingFiber: 'fiber', ingCalcium: 'calcium', ingIron: 'iron', ingVitaminD: 'vitaminD',
@@ -894,50 +870,62 @@
       document.getElementById(fieldId).value = round1(per100g[fieldMap[fieldId]] || 0);
     });
     if (!document.getElementById('ingName').value.trim()) {
-      document.getElementById('ingName').value = product.product_name || '';
+      document.getElementById('ingName').value = food.description || '';
     }
-    const status = document.getElementById('offSearchStatus');
-    const label = [product.product_name, offBrandLabel(product)].filter(Boolean).join(' — ');
-    status.textContent = `✓ Filled nutrition from Open Food Facts: "${label}". Review the values below (especially if some were missing/defaulted to 0), then Save.`;
+    const status = document.getElementById('fdcSearchStatus');
+    const label = [food.description, fdcBrandLabel(food)].filter(Boolean).join(' — ');
+    status.textContent = `✓ Filled nutrition from USDA FoodData Central: "${label}". Review the values below (especially if some were missing/defaulted to 0), then Save.`;
     status.className = 'off-search-status off-search-status-ok';
-    document.getElementById('offSearchResults').innerHTML = '';
+    document.getElementById('fdcSearchResults').innerHTML = '';
   }
 
-  function renderOffResults(products) {
-    const list = document.getElementById('offSearchResults');
-    offResults = products;
-    if (!products.length) {
+  function renderFdcResults(foods) {
+    const list = document.getElementById('fdcSearchResults');
+    fdcResults = foods;
+    if (!foods.length) {
       list.innerHTML = '';
       return;
     }
-    list.innerHTML = products.map((p, i) => `
-      <li class="off-result-item" data-off-index="${i}">
-        <span class="off-result-name">${p.product_name || '(unnamed product)'}</span>
-        <span class="off-result-brand">${offBrandLabel(p)}${p.nutriments && p.nutriments['energy-kcal_100g'] != null ? ` &middot; ${Math.round(p.nutriments['energy-kcal_100g'])} kcal/100g` : ''}</span>
+    list.innerHTML = foods.map((f, i) => {
+      const kcal = (f.foodNutrients || []).find(n => (n.nutrientId ?? n.nutrient?.id) === 1008);
+      return `
+      <li class="off-result-item" data-fdc-index="${i}">
+        <span class="off-result-name">${f.description || '(unnamed food)'}</span>
+        <span class="off-result-brand">${fdcBrandLabel(f)}${kcal && kcal.value != null ? ` &middot; ${Math.round(kcal.value)} kcal/100g` : ''}</span>
       </li>
-    `).join('');
+    `;
+    }).join('');
   }
 
-  async function handleOffSearch() {
-    const query = document.getElementById('offSearchQuery').value.trim();
-    const status = document.getElementById('offSearchStatus');
-    const list = document.getElementById('offSearchResults');
+  async function handleFdcSearch() {
+    const query = document.getElementById('fdcSearchQuery').value.trim();
+    const status = document.getElementById('fdcSearchStatus');
+    const list = document.getElementById('fdcSearchResults');
     list.innerHTML = '';
     if (!query) { status.textContent = 'Enter a food name to search first.'; status.className = 'off-search-status'; return; }
-    status.textContent = 'Searching Open Food Facts…';
+    if (!getUsdaApiKey()) {
+      status.textContent = 'No USDA FDC API key set. Click ⚙️ Settings to get a free key at fdc.nal.usda.gov/api-key-signup.html and paste it in, or enter nutrition values manually below.';
+      status.className = 'off-search-status off-search-status-warn';
+      return;
+    }
+    status.textContent = 'Searching USDA FoodData Central…';
     status.className = 'off-search-status';
     try {
-      const products = await searchOpenFoodFacts(query);
-      if (!products.length) {
-        status.textContent = `No Open Food Facts results for "${query}". You can enter nutrition values manually below.`;
+      const foods = await searchUsdaFdc(query);
+      if (!foods.length) {
+        status.textContent = `No USDA FoodData Central results for "${query}". You can enter nutrition values manually below.`;
         status.className = 'off-search-status off-search-status-warn';
         return;
       }
-      status.textContent = `Found ${products.length} result${products.length === 1 ? '' : 's'} — pick one to auto-fill nutrition, or enter values manually below.`;
-      renderOffResults(products);
+      status.textContent = `Found ${foods.length} result${foods.length === 1 ? '' : 's'} — pick one to auto-fill nutrition, or enter values manually below.`;
+      renderFdcResults(foods);
     } catch (err) {
-      console.warn('Open Food Facts lookup failed.', err);
-      status.textContent = 'Could not reach Open Food Facts (network/API error). Please enter nutrition values manually below.';
+      console.warn('USDA FoodData Central lookup failed.', err);
+      if (err.message === 'INVALID_API_KEY') {
+        status.textContent = 'USDA FDC rejected the API key (invalid/expired). Check it in ⚙️ Settings, or enter nutrition values manually below.';
+      } else {
+        status.textContent = 'Could not reach USDA FoodData Central (network/API error). Please enter nutrition values manually below.';
+      }
       status.className = 'off-search-status off-search-status-warn';
     }
   }
@@ -1091,16 +1079,45 @@
     });
     document.getElementById('addRecipeForm').addEventListener('submit', handleAddRecipeSubmit);
     document.getElementById('addIngredientForm').addEventListener('submit', handleAddIngredientSubmit);
-    document.getElementById('offSearchBtn').addEventListener('click', handleOffSearch);
-    document.getElementById('offSearchQuery').addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); handleOffSearch(); }
+    document.getElementById('fdcSearchBtn').addEventListener('click', handleFdcSearch);
+    document.getElementById('fdcSearchQuery').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleFdcSearch(); }
     });
-    document.getElementById('offSearchResults').addEventListener('click', e => {
+    document.getElementById('fdcSearchResults').addEventListener('click', e => {
       const item = e.target.closest('.off-result-item');
       if (!item) return;
-      const product = offResults[Number(item.dataset.offIndex)];
-      if (product) fillIngredientFormFromOffProduct(product);
+      const food = fdcResults[Number(item.dataset.fdcIndex)];
+      if (food) fillIngredientFormFromFdcFood(food);
     });
+  }
+
+  // ---------- Settings (USDA FDC API key) ----------
+  function showSettingsModal() {
+    document.getElementById('usdaApiKeyInput').value = getUsdaApiKey();
+    document.getElementById('usdaKeyStatus').textContent = getUsdaApiKey() ? 'A key is currently saved in this browser.' : '';
+    document.getElementById('usdaKeyStatus').className = 'off-search-status';
+    document.getElementById('settingsModal').style.display = 'flex';
+  }
+
+  function hideSettingsModal() {
+    document.getElementById('settingsModal').style.display = 'none';
+  }
+
+  function handleSaveUsdaKey() {
+    const value = document.getElementById('usdaApiKeyInput').value.trim();
+    const status = document.getElementById('usdaKeyStatus');
+    if (!value) { status.textContent = 'Please paste a key before saving.'; status.className = 'off-search-status off-search-status-warn'; return; }
+    localStorage.setItem(USDA_KEY_STORAGE_KEY, value);
+    status.textContent = '✓ API key saved to this browser\'s localStorage.';
+    status.className = 'off-search-status off-search-status-ok';
+  }
+
+  function handleClearUsdaKey() {
+    localStorage.removeItem(USDA_KEY_STORAGE_KEY);
+    document.getElementById('usdaApiKeyInput').value = '';
+    const status = document.getElementById('usdaKeyStatus');
+    status.textContent = 'API key cleared.';
+    status.className = 'off-search-status';
   }
 
   function init() {
@@ -1110,6 +1127,13 @@
     document.getElementById('makeGranolaBatch').addEventListener('change', handleBatchCheckboxChange);
     document.getElementById('makeBroccoliBatch').addEventListener('change', handleBatchCheckboxChange);
     document.getElementById('printGroceryBtn').addEventListener('click', () => window.print());
+    document.getElementById('settingsBtn').addEventListener('click', showSettingsModal);
+    document.getElementById('closeSettingsBtn').addEventListener('click', hideSettingsModal);
+    document.getElementById('settingsModal').addEventListener('click', e => {
+      if (e.target.id === 'settingsModal') hideSettingsModal();
+    });
+    document.getElementById('saveUsdaKeyBtn').addEventListener('click', handleSaveUsdaKey);
+    document.getElementById('clearUsdaKeyBtn').addEventListener('click', handleClearUsdaKey);
     initRecipeBrowser();
     renderAll();
   }
