@@ -336,6 +336,31 @@ const DINNER_RECIPES = [
       'Stir in paneer and cream; simmer 5-7 minutes. Serve over rice.',
       'Add seitan strips/cubes along with the other protein ingredients and heat through.'
     ]
+  },
+  {
+    id: 'black-bean-tacos',
+    name: 'Black Bean Tacos',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 15,
+    cookMin: 15,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'black beans', qty: 3, unit: 'cup' },
+      { name: 'cheddar cheese', qty: 1, unit: 'cup' },
+      { name: 'sour cream', qty: 1, unit: 'cup' },
+      { name: 'tortillas', qty: 10, unit: 'each' },
+      { name: 'tomato', qty: 1, unit: 'cup' },
+      { name: 'avocado', qty: 1, unit: 'each' },
+      { name: 'cumin', qty: 1, unit: 'tsp' },
+      { name: 'chili powder', qty: 1, unit: 'tsp' },
+      { name: 'cilantro', qty: 0.5, unit: 'cup' }
+    ],
+    instructions: [
+      'Heat beans with cumin and chili powder.',
+      'Warm tortillas.',
+      'Assemble tacos with beans, cheese, tomatoes, avocado, cilantro, and sour cream.'
+    ]
   }
 ];
 

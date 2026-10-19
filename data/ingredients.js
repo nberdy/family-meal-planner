@@ -376,6 +376,20 @@ const INGREDIENT_DB = {
     category: 'Protein-Legumes',
     per100g: { calories: 370, protein: 80, carbs: 7, fat: 3.5, fiber: 0, calcium: 120, iron: 0.5, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 200, vitaminB12: 1.5 },
     units: { scoop: 30, tbsp: 7.5, g: 1 }
+  },
+  // Added for "Black Bean Tacos". Open Food Facts lookup was attempted
+  // (search.pl for "avocado") but the public API returned an anonymous-
+  // access/rate-limit error from this environment, so these use standard
+  // USDA-style approximate values as the documented manual fallback.
+  avocado: {
+    category: 'Produce',
+    per100g: { calories: 160, protein: 2, carbs: 8.5, fat: 14.7, fiber: 6.7, calcium: 12, iron: 0.55, vitaminD: 0, vitaminC: 10, vitaminA: 7, potassium: 485, vitaminB12: 0 },
+    units: { each: 150, cup: 150, g: 1 }
+  },
+  cilantro: {
+    category: 'Produce',
+    per100g: { calories: 23, protein: 2.1, carbs: 3.7, fat: 0.5, fiber: 2.8, calcium: 67, iron: 1.77, vitaminD: 0, vitaminC: 27, vitaminA: 337, potassium: 521, vitaminB12: 0 },
+    units: { cup: 16, tbsp: 1, g: 1 }
   }
 };
 
