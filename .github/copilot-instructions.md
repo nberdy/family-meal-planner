@@ -15,7 +15,7 @@ Three arrays, each exported at the bottom via
   id: 'kebab-case-unique-id',       // unique across ALL recipes in the file
   name: 'Display Name',
   mealType: 'dinner' | 'lunch' | 'snack',
-  servings: 5,
+  servings: 5,                      // REQUIRED - see hard rule below, never guess/default
   prepMin: 15,
   cookMin: 15,
   lactoVegetarian: true,            // always true for anything added here
@@ -102,6 +102,11 @@ For every ingredient in a new recipe:
 
 ## 3. Hard constraints — validate before adding
 
+- **`servings` is REQUIRED and must come from the user — never guess, infer,
+  or default it.** If the pasted recipe doesn't state a number of servings
+  (e.g. it only gives a yield like "makes a big batch" or omits it entirely),
+  **stop and ask the user for the serving count before adding the recipe.**
+  Do not proceed with an assumed value (not even a "reasonable" one like 4).
 - **Lacto-vegetarian only** for adult lunch/dinner: no meat, poultry, fish,
   or eggs as a main ingredient (dairy/cheese/yogurt/paneer are fine). Snacks
   follow the same rule.
@@ -132,13 +137,16 @@ unless the user specifically frames it as lunch-only.
 ## 5. Workflow
 
 1. Parse the pasted recipe (text/URL/idea) into the structured format above.
-2. Resolve every ingredient per §2 (reuse existing entries where possible;
+2. **Check `servings` first.** If it's not explicitly stated, stop and ask
+   the user for it before doing anything else — do not resolve ingredients
+   or compute nutrition using a guessed value.
+3. Resolve every ingredient per §2 (reuse existing entries where possible;
    add new ones to `data/ingredients.js` as needed).
-3. Compute servings-adjusted nutrition from the ingredient list (never
+4. Compute servings-adjusted nutrition from the ingredient list (never
    hand-enter macros) and check it against §3's constraints.
-4. If a constraint fails, stop and ask the user instead of adding it anyway.
-5. Assign a unique kebab-case `id`, pick the right array (`DINNER_RECIPES` /
+5. If a constraint fails, stop and ask the user instead of adding it anyway.
+6. Assign a unique kebab-case `id`, pick the right array (`DINNER_RECIPES` /
    `ADULT_LUNCH_RECIPES` / `SNACK_RECIPES`), and append the recipe object,
    matching existing formatting/ingredient-name conventions in the file.
-6. Commit with a descriptive message (e.g. `Add recipe: <name>`) and push to
+7. Commit with a descriptive message (e.g. `Add recipe: <name>`) and push to
    `main` — unless the user says otherwise.
