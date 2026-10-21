@@ -4,14 +4,13 @@
 
 (function () {
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const SATURDAY_INDEX = 6;
   const STORAGE_KEY = 'familyMealPlanner.v1';
   const CUSTOM_INGREDIENTS_KEY = 'familyMealPlanner.customIngredients.v1';
   const CUSTOM_RECIPES_KEY = 'familyMealPlanner.customRecipes.v1';
   const RECIPE_OVERRIDES_KEY = 'familyMealPlanner.recipeOverrides.v1';
   const DELETED_RECIPES_KEY = 'familyMealPlanner.deletedRecipes.v1';
 
-  const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack' };
+  const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack', toddler: 'Toddler Lunch Main', breakfast: 'Breakfast' };
   // Dinner and adult-lunch recipes share one combined pool: every recipe in
   // this catalog is lacto-vegetarian, 4-6 servings, and <60 min total
   // prep+cook, so the same recipe can be used as a dinner one night and as
@@ -19,12 +18,15 @@
   // place (push/splice) so this mapping stays valid even after custom
   // recipes are added/removed.
   const MAIN_DISH_RECIPES = [...DINNER_RECIPES, ...ADULT_LUNCH_RECIPES];
-  const MEAL_CATALOGS = { dinner: MAIN_DISH_RECIPES, lunch: MAIN_DISH_RECIPES, snack: SNACK_RECIPES };
+  const MEAL_CATALOGS = {
+    dinner: MAIN_DISH_RECIPES, lunch: MAIN_DISH_RECIPES, snack: SNACK_RECIPES,
+    toddler: TODDLER_MAIN_RECIPES, breakfast: BREAKFAST_RECIPES
+  };
 
   // Pristine snapshot of the built-in catalog, captured before any saved
   // overrides are applied, so edited built-in recipes can be reverted.
   const ORIGINAL_RECIPES_BY_ID = {};
-  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES].forEach(r => {
+  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...BREAKFAST_RECIPES].forEach(r => {
     ORIGINAL_RECIPES_BY_ID[r.id] = JSON.parse(JSON.stringify(r));
   });
 
@@ -142,7 +144,7 @@
 
   // Merge all recipe catalogs into a single id -> recipe lookup map.
   const RECIPES_BY_ID = {};
-  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES].forEach(r => { RECIPES_BY_ID[r.id] = r; });
+  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...BREAKFAST_RECIPES].forEach(r => { RECIPES_BY_ID[r.id] = r; });
 
   // Shuffles a copy of the array (Fisher-Yates); used for weekly-plan
   // generation and defaults so selections vary and avoid repeats where the
@@ -156,24 +158,23 @@
     return a;
   }
 
-  // Builds a week of meal selections. Dinner (Sun-Fri) picks distinct
-  // recipes from the shared main-dish pool; each day's adult lunch defaults
-  // to the PREVIOUS day's dinner (leftovers), except Sunday's lunch (no
-  // weekday dinner precedes it) which gets its own pick. Saturday's locked
-  // pizza dinner still feeds Saturday-less cascading (Friday's dinner feeds
-  // Saturday's lunch).
-  function buildWeek(mainPool, snackPool1, snackPool2, vegPool) {
+  // Builds a week of meal selections. Dinner picks distinct recipes from the
+  // shared main-dish pool for every day; each day's adult lunch defaults to
+  // the PREVIOUS day's dinner (leftovers, wrapping Saturday -> Sunday),
+  // except Sunday's lunch (no preceding dinner in the week) which gets its
+  // own pick. Toddler lunch main defaults to the first entry in
+  // toddlerMainPool (Broccoli Bites) every day, still overridable per day.
+  function buildWeek(mainPool, snackPool1, snackPool2, vegPool, toddlerMainPool) {
     const dinnerIds = [];
-    for (let i = 0; i <= 5; i++) {
+    for (let i = 0; i <= 6; i++) {
       dinnerIds[i] = mainPool[i % mainPool.length].id;
     }
-    // Sunday lunch has no preceding weekday dinner to inherit from - give it
-    // its own pick, preferring a recipe not already used as a dinner this week.
+    // Sunday lunch has no preceding dinner to inherit from - give it its own
+    // pick, preferring a recipe not already used as a dinner this week.
     let sundayLunchId = mainPool.find(r => !dinnerIds.includes(r.id))?.id || mainPool[0].id;
 
     const week = [];
     for (let i = 0; i < 7; i++) {
-      const isSaturday = i === SATURDAY_INDEX;
       let snack2Id = snackPool2[i % snackPool2.length].id;
       const snack1Id = snackPool1[i % snackPool1.length].id;
       if (snack2Id === snack1Id && snackPool2.length > 1) {
@@ -183,16 +184,16 @@
         lunchId: i === 0 ? sundayLunchId : dinnerIds[i - 1],
         snack1Id,
         snack2Id,
-        dinnerId: isSaturday ? null : dinnerIds[i],
-        toddlerVegetable: vegPool[i % vegPool.length],
-        isSaturday
+        dinnerId: dinnerIds[i],
+        toddlerMainId: toddlerMainPool[i % toddlerMainPool.length].id,
+        toddlerVegetable: vegPool[i % vegPool.length]
       });
     }
     return week;
   }
 
   function buildDefaultWeek() {
-    return buildWeek(MAIN_DISH_RECIPES, SNACK_RECIPES, SNACK_RECIPES, TODDLER_VEGETABLE_OPTIONS);
+    return buildWeek(MAIN_DISH_RECIPES, SNACK_RECIPES, SNACK_RECIPES, TODDLER_VEGETABLE_OPTIONS, TODDLER_MAIN_RECIPES);
   }
 
   // Builds a randomized week for the "Generate Weekly Plan" button, drawing
@@ -202,7 +203,8 @@
       shuffleArray(MAIN_DISH_RECIPES),
       shuffleArray(SNACK_RECIPES),
       shuffleArray(SNACK_RECIPES),
-      shuffleArray(TODDLER_VEGETABLE_OPTIONS)
+      shuffleArray(TODDLER_VEGETABLE_OPTIONS),
+      shuffleArray(TODDLER_MAIN_RECIPES)
     );
   }
 
@@ -222,6 +224,20 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       if (!parsed.week || parsed.week.length !== 7) return defaultState();
+      // Migrate older saved plans: drop the retired Saturday-lock flag, and
+      // repair any slot that's missing/invalid (e.g. a pre-existing plan's
+      // locked-pizza `dinnerId: null`, or no `toddlerMainId` before the
+      // toddler main became selectable) by falling back to a sensible
+      // default recipe rather than leaving the slot broken.
+      parsed.week.forEach(day => {
+        delete day.isSaturday;
+        if (!day.dinnerId || !RECIPES_BY_ID[day.dinnerId]) {
+          day.dinnerId = MAIN_DISH_RECIPES[0].id;
+        }
+        if (!day.toddlerMainId || !RECIPES_BY_ID[day.toddlerMainId]) {
+          day.toddlerMainId = TODDLER_MAIN_RECIPES[0].id;
+        }
+      });
       return parsed;
     } catch (e) {
       console.warn('Failed to load saved plan, using defaults.', e);
@@ -263,8 +279,8 @@
 
     // Header row.
     addCell('', 'row-label');
-    DAYS.forEach((day, i) => {
-      addCell(`${day}${i === SATURDAY_INDEX ? '<span class="sat-flag">Takeout pizza night</span>' : ''}`, 'day-header');
+    DAYS.forEach(day => {
+      addCell(day, 'day-header');
     });
 
     // Breakfast row (fixed).
@@ -273,24 +289,42 @@
       addCell('<span class="fixed-text">1 serving granola<br>1 cup whole milk<br>1/4 cup blueberries</span>');
     });
 
-    // Toddler lunch row (fixed + vegetable select).
+    // Toddler lunch row (selectable main + fixed fruit + vegetable select).
     addCell('Toddler Lunch', 'row-label');
     DAYS.forEach((day, i) => {
       const div = document.createElement('div');
       div.className = 'grid-cell';
-      div.innerHTML = `<span class="fixed-text">3 broccoli bites<br>1 cup fruit<br>1/2 cup vegetable:</span>`;
-      const select = document.createElement('select');
-      select.className = 'toddler-veg-select';
-      select.dataset.day = i;
-      select.dataset.slot = 'toddlerVegetable';
+
+      const mainSelect = document.createElement('select');
+      mainSelect.className = 'meal-select toddler-main-select';
+      mainSelect.dataset.day = i;
+      mainSelect.dataset.slot = 'toddlerMainId';
+      TODDLER_MAIN_RECIPES.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.textContent = r.name;
+        if (state.week[i].toddlerMainId === r.id) opt.selected = true;
+        mainSelect.appendChild(opt);
+      });
+      div.appendChild(mainSelect);
+
+      const fixedSpan = document.createElement('span');
+      fixedSpan.className = 'fixed-text';
+      fixedSpan.innerHTML = '1 cup fruit<br>1/2 cup vegetable:';
+      div.appendChild(fixedSpan);
+
+      const vegSelect = document.createElement('select');
+      vegSelect.className = 'toddler-veg-select';
+      vegSelect.dataset.day = i;
+      vegSelect.dataset.slot = 'toddlerVegetable';
       TODDLER_VEGETABLE_OPTIONS.forEach(v => {
         const opt = document.createElement('option');
         opt.value = v;
         opt.textContent = capitalize(v);
         if (state.week[i].toddlerVegetable === v) opt.selected = true;
-        select.appendChild(opt);
+        vegSelect.appendChild(opt);
       });
-      div.appendChild(select);
+      div.appendChild(vegSelect);
       grid.appendChild(div);
     });
 
@@ -300,30 +334,8 @@
     addSelectRow(grid, 'Snack 1', 'snack1Id', SNACK_RECIPES);
     // Snack 2 row.
     addSelectRow(grid, 'Snack 2', 'snack2Id', SNACK_RECIPES);
-
-    // Dinner row (select, except Saturday locked).
-    addCell('Dinner', 'row-label');
-    DAYS.forEach((day, i) => {
-      const div = document.createElement('div');
-      div.className = 'grid-cell';
-      if (i === SATURDAY_INDEX) {
-        div.innerHTML = `<span class="locked-pill">🍕 ${TAKEOUT_PIZZA.name} (locked)</span><br><span class="fixed-text" style="font-size:0.72rem;">Excluded from nutrition totals</span>`;
-      } else {
-        const select = document.createElement('select');
-        select.className = 'meal-select';
-        select.dataset.day = i;
-        select.dataset.slot = 'dinnerId';
-        MAIN_DISH_RECIPES.forEach(r => {
-          const opt = document.createElement('option');
-          opt.value = r.id;
-          opt.textContent = r.name;
-          if (state.week[i].dinnerId === r.id) opt.selected = true;
-          select.appendChild(opt);
-        });
-        div.appendChild(select);
-      }
-      grid.appendChild(div);
-    });
+    // Dinner row (selectable every day).
+    addSelectRow(grid, 'Dinner', 'dinnerId', MAIN_DISH_RECIPES);
 
     // Adult macros row.
     addCell('Adult Macros', 'row-label');
@@ -450,7 +462,7 @@
   let recipeFilter = 'all';
 
   function allRecipes() {
-    return [...MAIN_DISH_RECIPES, ...SNACK_RECIPES];
+    return [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...BREAKFAST_RECIPES];
   }
 
   function renderRecipeList() {
@@ -542,7 +554,8 @@
     // back to another recipe of the same slot type, if one is still available.
     let touchedPlanner = false;
     const fallbackFor = {
-      lunchId: MAIN_DISH_RECIPES, snack1Id: SNACK_RECIPES, snack2Id: SNACK_RECIPES, dinnerId: MAIN_DISH_RECIPES
+      lunchId: MAIN_DISH_RECIPES, snack1Id: SNACK_RECIPES, snack2Id: SNACK_RECIPES,
+      dinnerId: MAIN_DISH_RECIPES, toddlerMainId: TODDLER_MAIN_RECIPES
     };
     state.week.forEach(day => {
       Object.keys(fallbackFor).forEach(key => {
@@ -983,10 +996,9 @@
     const slot = target.dataset.slot;
     state.week[dayIndex][slot] = target.value;
 
-    // Leftover cascade: changing a weekday dinner defaults the FOLLOWING
-    // day's adult lunch to the same recipe (still overridable via its own
-    // dropdown afterward). Saturday's dinner is locked pizza and has no
-    // select, so this only ever fires for days 0-5 (Sun-Fri).
+    // Leftover cascade: changing a dinner defaults the FOLLOWING day's adult
+    // lunch to the same recipe (still overridable via its own dropdown
+    // afterward). Wraps from Saturday's dinner to Sunday's lunch.
     if (slot === 'dinnerId') {
       const nextIndex = (dayIndex + 1) % 7;
       state.week[nextIndex].lunchId = target.value;
@@ -1016,7 +1028,7 @@
   }
 
   function handleGeneratePlan() {
-    if (!confirm('Generate a new random weekly plan? This replaces your current lunch/snack/dinner selections (Saturday dinner stays Takeout Pizza).')) return;
+    if (!confirm('Generate a new random weekly plan? This replaces your current lunch/snack/dinner selections for all 7 days.')) return;
     state.week = generateRandomWeek();
     saveState();
     renderAll();

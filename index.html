@@ -54,8 +54,7 @@
           Micronutrient values are USDA-style estimates, not lab-exact. RDA reference values used are general
           adult figures (not sex-specific): fiber ~28g, calcium ~1000mg, iron ~8mg, vitamin D ~15-20mcg (midpoint
           used), vitamin C ~75-90mg (midpoint used), vitamin A ~700-900mcg RAE (midpoint used), potassium
-          ~2600-3400mg (midpoint used), vitamin B12 ~2.4mcg. Averaged across all 7 days (Saturday dinner excluded
-          - no reliable nutrition data for takeout).
+          ~2600-3400mg (midpoint used), vitamin B12 ~2.4mcg. Averaged across all 7 days.
         </p>
         <div id="micronutrientTable"></div>
       </section>
@@ -84,6 +83,8 @@
           <button type="button" class="filter-btn" data-filter="dinner">Dinners</button>
           <button type="button" class="filter-btn" data-filter="lunch">Adult Lunches</button>
           <button type="button" class="filter-btn" data-filter="snack">Snacks</button>
+          <button type="button" class="filter-btn" data-filter="toddler">Toddler Mains</button>
+          <button type="button" class="filter-btn" data-filter="breakfast">Breakfast</button>
         </div>
         <div class="recipe-browser">
           <div id="recipeList" class="recipe-list"></div>
@@ -106,6 +107,8 @@
                 <option value="dinner">Dinner</option>
                 <option value="lunch">Adult Lunch</option>
                 <option value="snack">Snack</option>
+                <option value="toddler">Toddler Lunch Main</option>
+                <option value="breakfast">Breakfast</option>
               </select>
             </label>
             <label>Servings
@@ -198,8 +201,8 @@
   </footer>
 
   <script src="data/ingredients.js"></script>
-  <script src="data/fixed-items.js"></script>
   <script src="data/recipes.js"></script>
+  <script src="data/fixed-items.js"></script>
   <script src="nutrition.js"></script>
   <script src="grocery.js"></script>
   <script src="app.js"></script>

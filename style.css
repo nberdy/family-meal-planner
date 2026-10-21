@@ -146,19 +146,7 @@ main {
   padding: 0.5rem;
 }
 
-.day-header .sat-flag { display: block; font-weight: 400; font-size: 0.72rem; opacity: 0.9; }
-
 .fixed-text { color: var(--color-muted); font-style: italic; }
-
-.locked-pill {
-  display: inline-block;
-  background: #efe3c8;
-  color: #7a5a14;
-  border-radius: 20px;
-  padding: 0.2rem 0.6rem;
-  font-weight: 600;
-  font-size: 0.8rem;
-}
 
 select.meal-select {
   width: 100%;
@@ -168,6 +156,8 @@ select.meal-select {
   font-size: 0.82rem;
   background: white;
 }
+
+select.meal-select.toddler-main-select { margin-bottom: 0.35rem; }
 
 .toddler-veg-select {
   margin-top: 0.3rem;

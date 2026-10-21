@@ -6,9 +6,8 @@
  *
  * Scaling assumptions (per spec):
  *   - Adult lunch & snacks: 2 full adult servings per day.
- *   - Dinner (Sun-Fri only): 2 adults + 2 toddler half-portions is treated
- *     as ~3 adult-equivalent servings per day.
- *   - Saturday dinner is takeout pizza - not shopped for here.
+ *   - Dinner: 2 adults + 2 toddler half-portions is treated as ~3
+ *     adult-equivalent servings per day.
  *   - Granola & broccoli bites are batch-made; each has a "make a fresh
  *     batch this week" checkbox (checked by default) controlling whether
  *     the batch ingredients are included.
@@ -57,7 +56,7 @@ function addGrams(bucket, name, grams) {
 
 /**
  * Build the aggregated grocery list.
- * @param {Array} weekPlan - 7 entries: { lunchId, snack1Id, snack2Id, dinnerId, toddlerVegetable, isSaturday }
+ * @param {Array} weekPlan - 7 entries: { lunchId, snack1Id, snack2Id, dinnerId, toddlerVegetable }
  * @param {Object} recipesById - map of recipe id -> recipe object
  * @param {Object} options - { makeGranolaBatch: bool, makeBroccoliBitesBatch: bool }
  * @returns {Object} category -> [{ name, qty, unit, grams }]
@@ -70,7 +69,7 @@ function buildGroceryList(weekPlan, recipesById, options) {
     const lunch = recipesById[day.lunchId];
     const snack1 = recipesById[day.snack1Id];
     const snack2 = recipesById[day.snack2Id];
-    const dinner = day.isSaturday ? null : recipesById[day.dinnerId];
+    const dinner = recipesById[day.dinnerId];
 
     [{ recipe: lunch, targetServings: 2 }, { recipe: snack1, targetServings: 2 }, { recipe: snack2, targetServings: 2 }]
       .forEach(({ recipe, targetServings }) => {
@@ -98,12 +97,12 @@ function buildGroceryList(weekPlan, recipesById, options) {
 
   // Batch items (granola / broccoli bites) - only if the user wants a fresh batch this week.
   if (opts.makeGranolaBatch !== false) {
-    GRANOLA_BATCH.ingredients.forEach(ing => {
+    GRANOLA_RECIPE.ingredients.forEach(ing => {
       addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit));
     });
   }
   if (opts.makeBroccoliBitesBatch !== false) {
-    BROCCOLI_BITES_BATCH.ingredients.forEach(ing => {
+    BROCCOLI_BITES_RECIPE.ingredients.forEach(ing => {
       addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit));
     });
   }

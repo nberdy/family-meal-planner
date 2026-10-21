@@ -79,41 +79,37 @@ function recipeNutrientsForServings(recipe, servings) {
 // Breakfast (fixed): 1 serving granola + 1 cup whole milk + 1/4 cup blueberries.
 function breakfastNutrients() {
   const total = zeroNutrients();
-  // granola: 1 serving = batch total / batch servings
-  const granolaTotal = recipeTotalNutrients(GRANOLA_BATCH);
-  addNutrients(total, granolaTotal, 1 / GRANOLA_BATCH.servings);
+  addNutrients(total, recipeNutrientsForServings(GRANOLA_RECIPE, 1));
   addNutrients(total, ingredientNutrients('whole milk', 1, 'cup'));
   addNutrients(total, ingredientNutrients('blueberries', 0.25, 'cup'));
   return total;
 }
 
-// Toddler lunch (fixed, NOT counted in adult macros): 3 broccoli-bite pieces
-// + 1 cup fruit + 1/2 cup vegetable (selectable).
-function toddlerLunchNutrients(vegetableName) {
+// Toddler lunch (fixed, NOT counted in adult macros): 1 serving of the
+// selected toddler main recipe (defaults to Broccoli Bites) + 1 cup fruit
+// + 1/2 cup vegetable (selectable).
+function toddlerLunchNutrients(mainRecipe, vegetableName) {
   const total = zeroNutrients();
-  const biteTotal = recipeTotalNutrients(BROCCOLI_BITES_BATCH);
-  addNutrients(total, biteTotal, BROCCOLI_BITES_BATCH.servingSize / BROCCOLI_BITES_BATCH.servings);
+  const main = mainRecipe || BROCCOLI_BITES_RECIPE;
+  addNutrients(total, recipeNutrientsForServings(main, 1));
   addNutrients(total, ingredientNutrients('mixed fruit', 1, 'cup'));
   addNutrients(total, ingredientNutrients(vegetableName || TODDLER_LUNCH_FIXED.defaultVegetable, 0.5, 'cup'));
   return total;
 }
 
 // Compute full adult-day nutrition for one day's selections.
-// selections: { lunchId, snack1Id, snack2Id, dinnerId, isSaturday }
+// selections: { lunchId, snack1Id, snack2Id, dinnerId }
 function computeDayAdultNutrients(selections, recipesById) {
   const total = zeroNutrients();
   addNutrients(total, breakfastNutrients());
   const lunch = recipesById[selections.lunchId];
   const snack1 = recipesById[selections.snack1Id];
   const snack2 = recipesById[selections.snack2Id];
+  const dinner = recipesById[selections.dinnerId];
   if (lunch) addNutrients(total, recipeNutrientsForServings(lunch, 1));
   if (snack1) addNutrients(total, recipeNutrientsForServings(snack1, 1));
   if (snack2) addNutrients(total, recipeNutrientsForServings(snack2, 1));
-  if (!selections.isSaturday) {
-    const dinner = recipesById[selections.dinnerId];
-    if (dinner) addNutrients(total, recipeNutrientsForServings(dinner, 1));
-  }
-  // Saturday dinner (takeout pizza) intentionally excluded - no reliable data.
+  if (dinner) addNutrients(total, recipeNutrientsForServings(dinner, 1));
   return total;
 }
 

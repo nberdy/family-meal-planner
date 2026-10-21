@@ -863,6 +863,69 @@ const SNACK_RECIPES = [
   }
 ];
 
+// Breakfast is fixed/identical every day (not a planner dropdown), but the
+// Granola recipe is still a full catalog entry so it's browsable/editable
+// like any other recipe. 1 breakfast serving = 1/21 of this batch.
+const GRANOLA_RECIPE = {
+  id: 'granola',
+  name: 'Granola',
+  mealType: 'breakfast',
+  servings: 21,
+  prepMin: 15,
+  cookMin: 40,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'oats', qty: 8, unit: 'cup' },
+    { name: 'almonds', qty: 4, unit: 'cup' },
+    { name: 'olive oil', qty: 1, unit: 'cup' },
+    { name: 'honey', qty: 1, unit: 'cup' },
+    { name: 'flax seeds', qty: 0.25, unit: 'cup' },
+    { name: 'cinnamon', qty: 2, unit: 'tbsp' }
+  ],
+  instructions: [
+    'Preheat oven to 300F (150C) and line a large baking sheet with parchment.',
+    'In a large bowl, combine oats, almonds, flax seeds, and cinnamon.',
+    'Warm olive oil and honey together, then pour over the dry mix and stir until evenly coated.',
+    'Spread in an even layer and bake 35-40 minutes, stirring every 10 minutes, until golden.',
+    'Cool completely (it crisps as it cools) and store in an airtight container; makes 21 servings.'
+  ]
+};
+const BREAKFAST_RECIPES = [GRANOLA_RECIPE];
+
+// Toddler lunch's "main" is selectable (defaults to Broccoli Bites) from
+// this catalog; the fruit and vegetable sides stay fixed/selectable as
+// before. Broccoli Bites yield 24 pieces; 1 toddler lunch = 1 piece (1
+// standard serving). Contains egg, so it is NOT flagged lacto-vegetarian
+// (that constraint only applies to the adult lunch/dinner pool).
+const BROCCOLI_BITES_RECIPE = {
+  id: 'broccoli-bites',
+  name: 'Broccoli Bites',
+  mealType: 'toddler',
+  servings: 24,
+  prepMin: 20,
+  cookMin: 20,
+  lactoVegetarian: false,
+  ingredients: [
+    { name: 'quinoa', qty: 1, unit: 'cup' },
+    { name: 'broccoli', qty: 1, unit: 'cup' },
+    { name: 'cheddar cheese', qty: 0.5, unit: 'cup' },
+    { name: 'egg', qty: 1, unit: 'each' },
+    { name: 'breadcrumbs', qty: 0.25, unit: 'cup' },
+    { name: 'onion powder', qty: 0.25, unit: 'tsp' },
+    { name: 'paprika', qty: 0.25, unit: 'tsp' }
+  ],
+  instructions: [
+    'Preheat oven to 375F (190C) and grease a mini-muffin tin (makes 24 pieces).',
+    'Mix cooked quinoa, finely chopped steamed broccoli, shredded cheddar, egg, breadcrumbs, onion powder, and paprika in a bowl.',
+    'Scoop into muffin tin cavities, pressing down firmly.',
+    'Bake 18-20 minutes until set and lightly golden. Cool slightly before removing.'
+  ]
+};
+const TODDLER_MAIN_RECIPES = [BROCCOLI_BITES_RECIPE];
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { DINNER_RECIPES, ADULT_LUNCH_RECIPES, SNACK_RECIPES };
+  module.exports = {
+    DINNER_RECIPES, ADULT_LUNCH_RECIPES, SNACK_RECIPES,
+    BREAKFAST_RECIPES, TODDLER_MAIN_RECIPES, GRANOLA_RECIPE, BROCCOLI_BITES_RECIPE
+  };
 }
