@@ -159,7 +159,7 @@ select.meal-select {
 
 select.meal-select.toddler-main-select { margin-bottom: 0.35rem; }
 
-.toddler-veg-select {
+.toddler-veg-select, .toddler-fruit-select {
   margin-top: 0.3rem;
   width: 100%;
   padding: 0.25rem;

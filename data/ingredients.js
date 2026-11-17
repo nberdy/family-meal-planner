@@ -278,7 +278,27 @@ const INGREDIENT_DB = {
   banana: {
     category: 'Produce',
     per100g: { calories: 89, protein: 1.1, carbs: 22.8, fat: 0.3, fiber: 2.6, calcium: 5, iron: 0.3, vitaminD: 0, vitaminC: 8.7, vitaminA: 3, potassium: 358, vitaminB12: 0 },
-    units: { each: 118, g: 1 }
+    units: { each: 118, cup: 150, g: 1 }
+  },
+  strawberries: {
+    category: 'Produce',
+    per100g: { calories: 32, protein: 0.7, carbs: 7.7, fat: 0.3, fiber: 2, calcium: 16, iron: 0.4, vitaminD: 0, vitaminC: 59, vitaminA: 1, potassium: 153, vitaminB12: 0 },
+    units: { cup: 152, g: 1 }
+  },
+  orange: {
+    category: 'Produce',
+    per100g: { calories: 47, protein: 0.9, carbs: 11.8, fat: 0.1, fiber: 2.4, calcium: 40, iron: 0.1, vitaminD: 0, vitaminC: 53.2, vitaminA: 11, potassium: 181, vitaminB12: 0 },
+    units: { each: 131, cup: 180, g: 1 }
+  },
+  mango: {
+    category: 'Produce',
+    per100g: { calories: 60, protein: 0.8, carbs: 15, fat: 0.4, fiber: 1.6, calcium: 11, iron: 0.2, vitaminD: 0, vitaminC: 36.4, vitaminA: 54, potassium: 168, vitaminB12: 0 },
+    units: { each: 207, cup: 165, g: 1 }
+  },
+  pineapple: {
+    category: 'Produce',
+    per100g: { calories: 50, protein: 0.5, carbs: 13.1, fat: 0.1, fiber: 1.4, calcium: 13, iron: 0.3, vitaminD: 0, vitaminC: 47.8, vitaminA: 2, potassium: 109, vitaminB12: 0 },
+    units: { cup: 165, g: 1 }
   },
   apple: {
     category: 'Produce',

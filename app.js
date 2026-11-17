@@ -164,7 +164,7 @@
   // except Sunday's lunch (no preceding dinner in the week) which gets its
   // own pick. Toddler lunch main defaults to the first entry in
   // toddlerMainPool (Broccoli Bites) every day, still overridable per day.
-  function buildWeek(mainPool, snackPool1, snackPool2, vegPool, toddlerMainPool) {
+  function buildWeek(mainPool, snackPool1, snackPool2, vegPool, toddlerMainPool, fruitPool) {
     const dinnerIds = [];
     for (let i = 0; i <= 6; i++) {
       dinnerIds[i] = mainPool[i % mainPool.length].id;
@@ -186,7 +186,8 @@
         snack2Id,
         dinnerId: dinnerIds[i],
         toddlerMainId: toddlerMainPool[i % toddlerMainPool.length].id,
-        toddlerVegetable: vegPool[i % vegPool.length]
+        toddlerVegetable: vegPool[i % vegPool.length],
+        toddlerFruit: fruitPool[i % fruitPool.length]
       });
     }
     return week;
@@ -197,8 +198,9 @@
     // through the full catalog, unlike the adult slots) - passing a
     // single-element pool makes `toddlerMainPool[i % toddlerMainPool.length]`
     // always resolve to Broccoli Bites while still fitting buildWeek's
-    // generic per-day pool pattern.
-    return buildWeek(MAIN_DISH_RECIPES, SNACK_RECIPES, SNACK_RECIPES, TODDLER_VEGETABLE_OPTIONS, [TODDLER_MAIN_RECIPES[0]]);
+    // generic per-day pool pattern. Fruit defaults to blueberries the same
+    // way (single-element pool).
+    return buildWeek(MAIN_DISH_RECIPES, SNACK_RECIPES, SNACK_RECIPES, TODDLER_VEGETABLE_OPTIONS, [TODDLER_MAIN_RECIPES[0]], [TODDLER_LUNCH_FIXED.defaultFruit]);
   }
 
   // Builds a randomized week for the "Generate Weekly Plan" button, drawing
@@ -209,7 +211,8 @@
       shuffleArray(SNACK_RECIPES),
       shuffleArray(SNACK_RECIPES),
       shuffleArray(TODDLER_VEGETABLE_OPTIONS),
-      shuffleArray(TODDLER_MAIN_RECIPES)
+      shuffleArray(TODDLER_MAIN_RECIPES),
+      shuffleArray(TODDLER_FRUIT_OPTIONS)
     );
   }
 
@@ -240,6 +243,9 @@
         }
         if (!day.toddlerMainId || !RECIPES_BY_ID[day.toddlerMainId]) {
           day.toddlerMainId = TODDLER_MAIN_RECIPES[0].id;
+        }
+        if (!day.toddlerFruit || !TODDLER_FRUIT_OPTIONS.includes(day.toddlerFruit)) {
+          day.toddlerFruit = TODDLER_LUNCH_FIXED.defaultFruit;
         }
       });
       return parsed;
@@ -293,7 +299,7 @@
       addCell('<span class="fixed-text">1 serving granola<br>1 cup whole milk<br>1/4 cup blueberries</span>');
     });
 
-    // Toddler lunch row (selectable main + fixed fruit + vegetable select).
+    // Toddler lunch row (selectable main + selectable fruit + vegetable).
     addCell('Toddler Lunch', 'row-label');
     DAYS.forEach((day, i) => {
       const div = document.createElement('div');
@@ -314,8 +320,26 @@
 
       const fixedSpan = document.createElement('span');
       fixedSpan.className = 'fixed-text';
-      fixedSpan.innerHTML = '1 cup fruit<br>1/2 cup vegetable:';
+      fixedSpan.innerHTML = '1 cup fruit:';
       div.appendChild(fixedSpan);
+
+      const fruitSelect = document.createElement('select');
+      fruitSelect.className = 'toddler-fruit-select';
+      fruitSelect.dataset.day = i;
+      fruitSelect.dataset.slot = 'toddlerFruit';
+      TODDLER_FRUIT_OPTIONS.forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = capitalize(f);
+        if (state.week[i].toddlerFruit === f) opt.selected = true;
+        fruitSelect.appendChild(opt);
+      });
+      div.appendChild(fruitSelect);
+
+      const vegLabel = document.createElement('span');
+      vegLabel.className = 'fixed-text';
+      vegLabel.innerHTML = '1/2 cup vegetable:';
+      div.appendChild(vegLabel);
 
       const vegSelect = document.createElement('select');
       vegSelect.className = 'toddler-veg-select';

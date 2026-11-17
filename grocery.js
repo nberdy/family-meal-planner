@@ -59,7 +59,8 @@ const PREFERRED_DISPLAY_UNIT = {
   cumin: 'tsp', turmeric: 'tsp', 'garam masala': 'tsp', paprika: 'tsp', 'onion powder': 'tsp',
   seitan: 'oz', 'protein powder': 'scoop',
   granola: 'cup', 'whole wheat flour': 'cup', zucchini: 'cup',
-  'baking powder': 'tsp', 'pita bread': 'each'
+  'baking powder': 'tsp', 'pita bread': 'each',
+  strawberries: 'cup', orange: 'each', mango: 'each', pineapple: 'cup'
 };
 
 function addGrams(bucket, name, grams) {
@@ -68,7 +69,7 @@ function addGrams(bucket, name, grams) {
 
 /**
  * Build the aggregated grocery list.
- * @param {Array} weekPlan - 7 entries: { lunchId, snack1Id, snack2Id, dinnerId, toddlerMainId, toddlerVegetable }
+ * @param {Array} weekPlan - 7 entries: { lunchId, snack1Id, snack2Id, dinnerId, toddlerMainId, toddlerFruit, toddlerVegetable }
  * @param {Object} recipesById - map of recipe id -> recipe object
  * @param {Object} options - { makeGranolaBatch: bool }
  * @returns {Object} category -> [{ name, qty, unit, grams }]
@@ -104,7 +105,8 @@ function buildGroceryList(weekPlan, recipesById, options) {
     // Fixed daily items.
     addGrams(gramsByIngredient, 'whole milk', ingredientToGrams('whole milk', 1, 'cup'));
     addGrams(gramsByIngredient, 'blueberries', ingredientToGrams('blueberries', 0.25, 'cup'));
-    addGrams(gramsByIngredient, 'mixed fruit', ingredientToGrams('mixed fruit', 1, 'cup'));
+    const fruit = day.toddlerFruit || TODDLER_LUNCH_FIXED.defaultFruit;
+    addGrams(gramsByIngredient, fruit, ingredientToGrams(fruit, TODDLER_LUNCH_FIXED.fruitQty, TODDLER_LUNCH_FIXED.fruitUnit));
     const veg = day.toddlerVegetable || TODDLER_LUNCH_FIXED.defaultVegetable;
     addGrams(gramsByIngredient, veg, ingredientToGrams(veg, 0.5, 'cup'));
   });
