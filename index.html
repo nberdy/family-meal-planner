@@ -46,6 +46,15 @@
 
   <main>
     <div id="plannerView" class="view">
+      <div class="household-size-row no-print">
+        <label class="household-size-label">Adults
+          <input type="number" id="adultCountInput" min="0" max="12" step="1" />
+        </label>
+        <label class="household-size-label">Toddlers
+          <input type="number" id="toddlerCountInput" min="0" max="12" step="1" />
+        </label>
+        <span class="note household-size-note">Drives grocery list quantities only (adult nutrition targets stay per-adult/day).</span>
+      </div>
       <section id="weekGrid" class="week-grid" aria-label="Weekly meal plan"></section>
 
       <section class="panel" id="micronutrientPanel">

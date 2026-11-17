@@ -219,7 +219,9 @@
   function defaultState() {
     return {
       week: buildDefaultWeek(),
-      makeGranolaBatch: true
+      makeGranolaBatch: true,
+      adultCount: 2,
+      toddlerCount: 2
     };
   }
 
@@ -248,6 +250,9 @@
           day.toddlerFruit = TODDLER_LUNCH_FIXED.defaultFruit;
         }
       });
+      // Migrate older saved plans with no headcount fields yet.
+      if (!Number.isFinite(parsed.adultCount) || parsed.adultCount < 0) parsed.adultCount = 2;
+      if (!Number.isFinite(parsed.toddlerCount) || parsed.toddlerCount < 0) parsed.toddlerCount = 2;
       return parsed;
     } catch (e) {
       console.warn('Failed to load saved plan, using defaults.', e);
@@ -459,7 +464,9 @@
   function renderGroceryList() {
     const container = document.getElementById('groceryList');
     const categories = buildGroceryList(state.week, RECIPES_BY_ID, {
-      makeGranolaBatch: state.makeGranolaBatch
+      makeGranolaBatch: state.makeGranolaBatch,
+      adultCount: state.adultCount,
+      toddlerCount: state.toddlerCount
     });
 
     const order = ['Produce', 'Dairy', 'Protein-Legumes', 'Pantry', 'Other'];
@@ -1046,6 +1053,24 @@
     renderGroceryList();
   }
 
+  // Per-week headcount (adults/toddlers to feed), used only to scale
+  // grocery list quantities - adult nutrition targets stay per-adult/day
+  // and are unaffected by this.
+  function handleHeadcountChange() {
+    const adultInput = document.getElementById('adultCountInput');
+    const toddlerInput = document.getElementById('toddlerCountInput');
+    let adults = parseInt(adultInput.value, 10);
+    let toddlers = parseInt(toddlerInput.value, 10);
+    if (!Number.isFinite(adults) || adults < 0) adults = 0;
+    if (!Number.isFinite(toddlers) || toddlers < 0) toddlers = 0;
+    adultInput.value = adults;
+    toddlerInput.value = toddlers;
+    state.adultCount = adults;
+    state.toddlerCount = toddlers;
+    saveState();
+    renderGroceryList();
+  }
+
   function handleReset() {
     if (!confirm('Reset the whole week to the default plan? This cannot be undone.')) return;
     state = defaultState();
@@ -1065,6 +1090,8 @@
     renderMicronutrients();
     renderGroceryList();
     document.getElementById('makeGranolaBatch').checked = state.makeGranolaBatch;
+    document.getElementById('adultCountInput').value = state.adultCount;
+    document.getElementById('toddlerCountInput').value = state.toddlerCount;
   }
 
   function initRecipeBrowser() {
@@ -1162,6 +1189,8 @@
     document.getElementById('resetBtn').addEventListener('click', handleReset);
     document.getElementById('generatePlanBtn').addEventListener('click', handleGeneratePlan);
     document.getElementById('makeGranolaBatch').addEventListener('change', handleBatchCheckboxChange);
+    document.getElementById('adultCountInput').addEventListener('change', handleHeadcountChange);
+    document.getElementById('toddlerCountInput').addEventListener('change', handleHeadcountChange);
     document.getElementById('printGroceryBtn').addEventListener('click', () => window.print());
     document.getElementById('settingsBtn').addEventListener('click', showSettingsModal);
     document.getElementById('closeSettingsBtn').addEventListener('click', hideSettingsModal);

@@ -2,40 +2,52 @@
  * GROCERY LIST AGGREGATION
  * ------------------------
  * Aggregates ingredient quantities across a week's selected recipes, scaled
- * by how many people actually eat each meal, plus the fixed daily items.
+ * by how many people actually eat each meal (a per-week "Adults"/"Toddlers"
+ * headcount set in the planner UI, defaulting to 2/2), plus the fixed daily
+ * items.
  *
- * Scaling assumptions (per spec):
- *   - Adult lunch & snacks: 2 full adult servings per day.
- *   - Dinner: 2 adults + 2 toddler half-portions is treated as ~3
- *     adult-equivalent servings per day.
+ * Scaling assumptions (per spec, now headcount-driven instead of hardcoded):
+ *   - Adult lunch & snacks: one full serving per adult per day.
+ *   - Dinner: shared by everyone. (adultCount) full servings + (toddlerCount
+ *     * 0.5) half-portions, combined into one adult-equivalent-servings
+ *     figure per day (reduces to the old "~3 adult-equivalent servings"
+ *     figure at the default 2 adults / 2 toddlers).
  *   - Toddler lunch's "main" is selectable per day from TODDLER_MAIN_RECIPES
  *     (defaults to Broccoli Bites) and is scaled the same way as adult
- *     lunch/snacks: 2 toddler servings per day, demand summed across the
- *     week per recipe. Several options (Broccoli Bites, Veggie Mini
+ *     lunch/snacks: one serving per toddler per day, demand summed across
+ *     the week per recipe. Several options (Broccoli Bites, Veggie Mini
  *     Muffins, Lentil Patties) happen to be batch-yield recipes, but no
  *     special-casing is needed - the linear per-occurrence scaling below
  *     naturally accumulates into "make N batches" quantities when a
  *     batch-style recipe is selected on multiple days (see the leftover-
  *     sharing note further down for why this sum is correct).
+ *   - Toddler lunch's fixed fruit (1 cup) and vegetable (1/2 cup) portions
+ *     scale by toddlerCount (both toddlers eat their own portion each day).
+ *   - Breakfast (granola + whole milk + blueberries) is an adult-macro item
+ *     (see data/fixed-items.js: "Breakfast is counted in adult macros;
+ *     toddler lunch is NOT" - toddlers do not have a separate breakfast
+ *     portion in this app), so its fixed daily items scale by adultCount.
  *   - Granola is still fixed/not selectable (breakfast is identical every
  *     day), so it keeps its own "make a fresh batch this week" checkbox
- *     (checked by default) controlling whether the batch ingredients are
- *     included.
+ *     (checked by default); when checked, enough batches are included to
+ *     cover adultCount servings/day for all 7 days (rounded up to whole
+ *     batches), rather than always exactly one batch.
  *
  * Dinner/lunch leftover sharing: dinner and adult-lunch recipes now come
  * from one shared catalog, and the planner defaults each day's adult lunch
  * to the PREVIOUS day's dinner recipe (eating dinner leftovers for lunch).
  * No special-casing is needed here to avoid "double shopping" for a
- * leftover-shared recipe: each meal slot's demand (3 adult-equivalent for a
- * dinner occurrence, 2 for a lunch occurrence) is scaled by
- * demand/recipe.servings and the per-ingredient grams are summed across all
- * slots that use that recipe. Because this scaling is linear, summing a
- * dinner occurrence's contribution and the following day's lunch
- * occurrence's contribution for the SAME recipe is mathematically
- * identical to computing (dinnerDemand + lunchDemand) / recipe.servings
- * once - i.e. the combined-batch quantity the spec calls for falls out of
- * the existing per-occurrence scaling automatically, whether or not the two
- * occurrences happen to be the same recipe.
+ * leftover-shared recipe: each meal slot's demand (adultCount +
+ * toddlerCount*0.5 adult-equivalent for a dinner occurrence, adultCount for
+ * a lunch occurrence) is scaled by demand/recipe.servings and the
+ * per-ingredient grams are summed across all slots that use that recipe.
+ * Because this scaling is linear, summing a dinner occurrence's
+ * contribution and the following day's lunch occurrence's contribution for
+ * the SAME recipe is mathematically identical to computing (dinnerDemand +
+ * lunchDemand) / recipe.servings once - i.e. the combined-batch quantity
+ * the spec calls for falls out of the existing per-occurrence scaling
+ * automatically, whether or not the two occurrences happen to be the same
+ * recipe.
  */
 
 // Preferred unit to display aggregated quantities in, per ingredient.
@@ -71,12 +83,15 @@ function addGrams(bucket, name, grams) {
  * Build the aggregated grocery list.
  * @param {Array} weekPlan - 7 entries: { lunchId, snack1Id, snack2Id, dinnerId, toddlerMainId, toddlerFruit, toddlerVegetable }
  * @param {Object} recipesById - map of recipe id -> recipe object
- * @param {Object} options - { makeGranolaBatch: bool }
+ * @param {Object} options - { makeGranolaBatch: bool, adultCount: number, toddlerCount: number }
+ *   adultCount/toddlerCount default to 2/2 (the original hardcoded assumption) if omitted.
  * @returns {Object} category -> [{ name, qty, unit, grams }]
  */
 function buildGroceryList(weekPlan, recipesById, options) {
   const gramsByIngredient = {};
   const opts = options || {};
+  const adultCount = Number.isFinite(opts.adultCount) ? opts.adultCount : 2;
+  const toddlerCount = Number.isFinite(opts.toddlerCount) ? opts.toddlerCount : 2;
 
   weekPlan.forEach(day => {
     const lunch = recipesById[day.lunchId];
@@ -85,8 +100,8 @@ function buildGroceryList(weekPlan, recipesById, options) {
     const dinner = recipesById[day.dinnerId];
     const toddlerMain = recipesById[day.toddlerMainId];
 
-    [{ recipe: lunch, targetServings: 2 }, { recipe: snack1, targetServings: 2 }, { recipe: snack2, targetServings: 2 },
-     { recipe: toddlerMain, targetServings: 2 }] // 2 toddlers eat this day's toddler-main recipe
+    [{ recipe: lunch, targetServings: adultCount }, { recipe: snack1, targetServings: adultCount }, { recipe: snack2, targetServings: adultCount },
+     { recipe: toddlerMain, targetServings: toddlerCount }] // toddlerCount toddlers eat this day's toddler-main recipe
       .forEach(({ recipe, targetServings }) => {
         if (!recipe) return;
         const scale = targetServings / recipe.servings;
@@ -96,25 +111,30 @@ function buildGroceryList(weekPlan, recipesById, options) {
       });
 
     if (dinner) {
-      const scale = 3 / dinner.servings; // 2 adults + 2 toddler half-portions
+      const scale = (adultCount + toddlerCount * 0.5) / dinner.servings; // adults + toddler half-portions
       dinner.ingredients.forEach(ing => {
         addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit) * scale);
       });
     }
 
-    // Fixed daily items.
-    addGrams(gramsByIngredient, 'whole milk', ingredientToGrams('whole milk', 1, 'cup'));
-    addGrams(gramsByIngredient, 'blueberries', ingredientToGrams('blueberries', 0.25, 'cup'));
+    // Fixed daily items. Breakfast is per-adult (see header comment);
+    // toddler fruit/vegetable are per-toddler.
+    addGrams(gramsByIngredient, 'whole milk', ingredientToGrams('whole milk', 1, 'cup') * adultCount);
+    addGrams(gramsByIngredient, 'blueberries', ingredientToGrams('blueberries', 0.25, 'cup') * adultCount);
     const fruit = day.toddlerFruit || TODDLER_LUNCH_FIXED.defaultFruit;
-    addGrams(gramsByIngredient, fruit, ingredientToGrams(fruit, TODDLER_LUNCH_FIXED.fruitQty, TODDLER_LUNCH_FIXED.fruitUnit));
+    addGrams(gramsByIngredient, fruit, ingredientToGrams(fruit, TODDLER_LUNCH_FIXED.fruitQty, TODDLER_LUNCH_FIXED.fruitUnit) * toddlerCount);
     const veg = day.toddlerVegetable || TODDLER_LUNCH_FIXED.defaultVegetable;
-    addGrams(gramsByIngredient, veg, ingredientToGrams(veg, 0.5, 'cup'));
+    addGrams(gramsByIngredient, veg, ingredientToGrams(veg, 0.5, 'cup') * toddlerCount);
   });
 
   // Batch items (granola) - only if the user wants a fresh batch this week.
+  // Scales the number of batches to cover adultCount servings/day for all 7
+  // days (1 serving/adult/day), rounded up to whole batches.
   if (opts.makeGranolaBatch !== false) {
+    const neededServings = adultCount * 7;
+    const batchesNeeded = Math.max(0, Math.ceil(neededServings / GRANOLA_RECIPE.servings));
     GRANOLA_RECIPE.ingredients.forEach(ing => {
-      addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit));
+      addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit) * batchesNeeded);
     });
   }
 
