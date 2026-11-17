@@ -8,9 +8,19 @@
  *   - Adult lunch & snacks: 2 full adult servings per day.
  *   - Dinner: 2 adults + 2 toddler half-portions is treated as ~3
  *     adult-equivalent servings per day.
- *   - Granola & broccoli bites are batch-made; each has a "make a fresh
- *     batch this week" checkbox (checked by default) controlling whether
- *     the batch ingredients are included.
+ *   - Toddler lunch's "main" is selectable per day from TODDLER_MAIN_RECIPES
+ *     (defaults to Broccoli Bites) and is scaled the same way as adult
+ *     lunch/snacks: 2 toddler servings per day, demand summed across the
+ *     week per recipe. Several options (Broccoli Bites, Veggie Mini
+ *     Muffins, Lentil Patties) happen to be batch-yield recipes, but no
+ *     special-casing is needed - the linear per-occurrence scaling below
+ *     naturally accumulates into "make N batches" quantities when a
+ *     batch-style recipe is selected on multiple days (see the leftover-
+ *     sharing note further down for why this sum is correct).
+ *   - Granola is still fixed/not selectable (breakfast is identical every
+ *     day), so it keeps its own "make a fresh batch this week" checkbox
+ *     (checked by default) controlling whether the batch ingredients are
+ *     included.
  *
  * Dinner/lunch leftover sharing: dinner and adult-lunch recipes now come
  * from one shared catalog, and the planner defaults each day's adult lunch
@@ -47,7 +57,9 @@ const PREFERRED_DISPLAY_UNIT = {
   'crushed tomatoes': 'cup', 'vegetable oil': 'tbsp', butter: 'tbsp', salsa: 'cup',
   'lime juice': 'tbsp', 'soy sauce': 'tbsp', 'sesame oil': 'tbsp', 'chili powder': 'tsp',
   cumin: 'tsp', turmeric: 'tsp', 'garam masala': 'tsp', paprika: 'tsp', 'onion powder': 'tsp',
-  seitan: 'oz', 'protein powder': 'scoop'
+  seitan: 'oz', 'protein powder': 'scoop',
+  granola: 'cup', 'whole wheat flour': 'cup', zucchini: 'cup',
+  'baking powder': 'tsp', 'pita bread': 'each'
 };
 
 function addGrams(bucket, name, grams) {
@@ -56,9 +68,9 @@ function addGrams(bucket, name, grams) {
 
 /**
  * Build the aggregated grocery list.
- * @param {Array} weekPlan - 7 entries: { lunchId, snack1Id, snack2Id, dinnerId, toddlerVegetable }
+ * @param {Array} weekPlan - 7 entries: { lunchId, snack1Id, snack2Id, dinnerId, toddlerMainId, toddlerVegetable }
  * @param {Object} recipesById - map of recipe id -> recipe object
- * @param {Object} options - { makeGranolaBatch: bool, makeBroccoliBitesBatch: bool }
+ * @param {Object} options - { makeGranolaBatch: bool }
  * @returns {Object} category -> [{ name, qty, unit, grams }]
  */
 function buildGroceryList(weekPlan, recipesById, options) {
@@ -70,8 +82,10 @@ function buildGroceryList(weekPlan, recipesById, options) {
     const snack1 = recipesById[day.snack1Id];
     const snack2 = recipesById[day.snack2Id];
     const dinner = recipesById[day.dinnerId];
+    const toddlerMain = recipesById[day.toddlerMainId];
 
-    [{ recipe: lunch, targetServings: 2 }, { recipe: snack1, targetServings: 2 }, { recipe: snack2, targetServings: 2 }]
+    [{ recipe: lunch, targetServings: 2 }, { recipe: snack1, targetServings: 2 }, { recipe: snack2, targetServings: 2 },
+     { recipe: toddlerMain, targetServings: 2 }] // 2 toddlers eat this day's toddler-main recipe
       .forEach(({ recipe, targetServings }) => {
         if (!recipe) return;
         const scale = targetServings / recipe.servings;
@@ -95,14 +109,9 @@ function buildGroceryList(weekPlan, recipesById, options) {
     addGrams(gramsByIngredient, veg, ingredientToGrams(veg, 0.5, 'cup'));
   });
 
-  // Batch items (granola / broccoli bites) - only if the user wants a fresh batch this week.
+  // Batch items (granola) - only if the user wants a fresh batch this week.
   if (opts.makeGranolaBatch !== false) {
     GRANOLA_RECIPE.ingredients.forEach(ing => {
-      addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit));
-    });
-  }
-  if (opts.makeBroccoliBitesBatch !== false) {
-    BROCCOLI_BITES_RECIPE.ingredients.forEach(ing => {
       addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit));
     });
   }

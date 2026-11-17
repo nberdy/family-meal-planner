@@ -892,11 +892,15 @@ const GRANOLA_RECIPE = {
 };
 const BREAKFAST_RECIPES = [GRANOLA_RECIPE];
 
-// Toddler lunch's "main" is selectable (defaults to Broccoli Bites) from
-// this catalog; the fruit and vegetable sides stay fixed/selectable as
-// before. Broccoli Bites yield 24 pieces; 1 toddler lunch = 1 piece (1
-// standard serving). Contains egg, so it is NOT flagged lacto-vegetarian
-// (that constraint only applies to the adult lunch/dinner pool).
+// Toddler lunch's "main" is selectable from TODDLER_MAIN_RECIPES below
+// (defaults to Broccoli Bites); the fruit and vegetable sides stay
+// fixed/selectable as before and are NOT part of this catalog. These are
+// simple, minimal-prep, choking-hazard-conscious options (soft, small-cut,
+// or easily mashed) sized per toddler lunch occurrence. Broccoli Bites
+// yield 24 pieces; 1 toddler lunch = 1 piece (1 standard serving). It
+// contains egg, so it is NOT flagged lacto-vegetarian (that strict
+// constraint only governs the adult lunch/dinner pool) - all the other
+// toddler-main options below are lacto-vegetarian.
 const BROCCOLI_BITES_RECIPE = {
   id: 'broccoli-bites',
   name: 'Broccoli Bites',
@@ -921,7 +925,202 @@ const BROCCOLI_BITES_RECIPE = {
     'Bake 18-20 minutes until set and lightly golden. Cool slightly before removing.'
   ]
 };
-const TODDLER_MAIN_RECIPES = [BROCCOLI_BITES_RECIPE];
+const CHEESE_QUESADILLA_WEDGES = {
+  id: 'cheese-quesadilla-wedges',
+  name: 'Cheese Quesadilla Wedges',
+  mealType: 'toddler',
+  servings: 2,
+  prepMin: 5,
+  cookMin: 5,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'tortillas', qty: 2, unit: 'each' },
+    { name: 'cheddar cheese', qty: 0.5, unit: 'cup' },
+    { name: 'butter', qty: 1, unit: 'tsp' }
+  ],
+  instructions: [
+    'Sprinkle shredded cheddar over half of each tortilla and fold over.',
+    'Cook in a lightly buttered skillet 1-2 minutes per side until the cheese melts and the tortilla is lightly golden.',
+    'Cool and cut into small, toddler-sized wedges before serving.'
+  ]
+};
+
+const VEGGIE_MINI_MUFFINS = {
+  id: 'veggie-mini-muffins',
+  name: 'Veggie Mini Muffins',
+  mealType: 'toddler',
+  servings: 12,
+  prepMin: 15,
+  cookMin: 18,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'whole wheat flour', qty: 1, unit: 'cup' },
+    { name: 'baking powder', qty: 1, unit: 'tsp' },
+    { name: 'whole milk', qty: 0.5, unit: 'cup' },
+    { name: 'olive oil', qty: 0.25, unit: 'cup' },
+    { name: 'zucchini', qty: 0.5, unit: 'cup' },
+    { name: 'carrots', qty: 0.5, unit: 'cup' },
+    { name: 'cheddar cheese', qty: 0.5, unit: 'cup' }
+  ],
+  instructions: [
+    'Preheat oven to 350F (175C) and grease a mini-muffin tin (makes about 12 muffins).',
+    'Whisk whole wheat flour and baking powder together in a bowl.',
+    'Stir in whole milk and olive oil, then fold in shredded zucchini, shredded carrots, and cheddar cheese.',
+    'Divide batter among muffin cups and bake 16-18 minutes until a toothpick comes out clean.',
+    'Cool before serving; cut larger muffins into smaller pieces for younger toddlers.'
+  ]
+};
+
+const BUTTERED_PASTA_PARMESAN = {
+  id: 'buttered-pasta-parmesan',
+  name: 'Buttered Pasta with Parmesan',
+  mealType: 'toddler',
+  servings: 2,
+  prepMin: 5,
+  cookMin: 10,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'pasta', qty: 1, unit: 'cup' },
+    { name: 'butter', qty: 1, unit: 'tbsp' },
+    { name: 'parmesan cheese', qty: 2, unit: 'tbsp' }
+  ],
+  instructions: [
+    'Cook pasta (a small shape, like elbows or rotini) according to package directions until very soft; drain.',
+    'Toss warm pasta with butter and grated parmesan until melted and evenly coated.',
+    'Cut any larger pasta pieces smaller for toddlers before serving.'
+  ]
+};
+
+const YOGURT_GRANOLA_PARFAIT_TODDLER = {
+  id: 'yogurt-granola-parfait-toddler',
+  name: 'Yogurt & Granola Parfait',
+  mealType: 'toddler',
+  servings: 2,
+  prepMin: 5,
+  cookMin: 0,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'greek yogurt', qty: 1, unit: 'cup' },
+    { name: 'granola', qty: 0.25, unit: 'cup' },
+    { name: 'blueberries', qty: 0.5, unit: 'cup' }
+  ],
+  instructions: [
+    'Layer greek yogurt, granola, and blueberries in a small toddler-friendly cup or bowl.',
+    'Mash or quarter the blueberries for younger toddlers to reduce choking risk.'
+  ]
+};
+
+const GRILLED_CHEESE_TRIANGLES = {
+  id: 'grilled-cheese-triangles',
+  name: 'Grilled Cheese Triangles',
+  mealType: 'toddler',
+  servings: 2,
+  prepMin: 5,
+  cookMin: 6,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'bread', qty: 4, unit: 'slice' },
+    { name: 'cheddar cheese', qty: 0.5, unit: 'cup' },
+    { name: 'butter', qty: 1, unit: 'tbsp' }
+  ],
+  instructions: [
+    'Butter one side of each bread slice.',
+    'Build sandwiches with shredded cheddar between the unbuttered sides.',
+    'Grill in a skillet 2-3 minutes per side until golden and the cheese melts.',
+    'Cut into small triangles before serving.'
+  ]
+};
+
+const LENTIL_PATTIES = {
+  id: 'lentil-patties',
+  name: 'Lentil Patties',
+  mealType: 'toddler',
+  servings: 8,
+  prepMin: 15,
+  cookMin: 15,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'lentils', qty: 1, unit: 'cup' },
+    { name: 'breadcrumbs', qty: 0.5, unit: 'cup' },
+    { name: 'cheddar cheese', qty: 0.25, unit: 'cup' },
+    { name: 'cumin', qty: 0.5, unit: 'tsp' },
+    { name: 'onion powder', qty: 0.25, unit: 'tsp' }
+  ],
+  instructions: [
+    'Cook lentils until very soft, then mash well (egg-free binder, so mash thoroughly for a cohesive mix).',
+    'Mix in breadcrumbs, shredded cheddar, cumin, and onion powder.',
+    'Form into small patties and pan-fry 3-4 minutes per side until golden; makes about 8 small patties.'
+  ]
+};
+
+const VEGGIE_FRIED_RICE_TODDLER = {
+  id: 'veggie-fried-rice-toddler',
+  name: 'Veggie Fried Rice',
+  mealType: 'toddler',
+  servings: 2,
+  prepMin: 5,
+  cookMin: 10,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'rice', qty: 1.5, unit: 'cup' },
+    { name: 'mixed vegetables', qty: 0.5, unit: 'cup' },
+    { name: 'vegetable oil', qty: 1, unit: 'tbsp' },
+    { name: 'soy sauce', qty: 1, unit: 'tbsp' }
+  ],
+  instructions: [
+    'Heat oil in a pan and saute mixed vegetables 2-3 minutes until tender.',
+    'Add cooked rice and soy sauce, stir-fry 4-5 minutes until heated through.',
+    'Cool slightly before serving; chop vegetable pieces small for younger toddlers.'
+  ]
+};
+
+const COTTAGE_CHEESE_SOFT_FRUIT = {
+  id: 'cottage-cheese-soft-fruit',
+  name: 'Cottage Cheese & Soft Fruit',
+  mealType: 'toddler',
+  servings: 2,
+  prepMin: 3,
+  cookMin: 0,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'cottage cheese', qty: 1, unit: 'cup' },
+    { name: 'banana', qty: 1, unit: 'each' }
+  ],
+  instructions: [
+    'Mash the banana lightly and serve alongside (or mixed into) the cottage cheese in a small bowl.'
+  ]
+};
+
+const HUMMUS_PITA_TODDLER = {
+  id: 'hummus-pita-toddler',
+  name: 'Hummus & Pita',
+  mealType: 'toddler',
+  servings: 2,
+  prepMin: 3,
+  cookMin: 0,
+  lactoVegetarian: true,
+  ingredients: [
+    { name: 'hummus', qty: 0.5, unit: 'cup' },
+    { name: 'pita bread', qty: 1, unit: 'each' }
+  ],
+  instructions: [
+    'Cut pita bread into small, toddler-friendly strips.',
+    'Serve alongside hummus for dipping.'
+  ]
+};
+
+const TODDLER_MAIN_RECIPES = [
+  BROCCOLI_BITES_RECIPE,
+  CHEESE_QUESADILLA_WEDGES,
+  VEGGIE_MINI_MUFFINS,
+  BUTTERED_PASTA_PARMESAN,
+  YOGURT_GRANOLA_PARFAIT_TODDLER,
+  GRILLED_CHEESE_TRIANGLES,
+  LENTIL_PATTIES,
+  VEGGIE_FRIED_RICE_TODDLER,
+  COTTAGE_CHEESE_SOFT_FRUIT,
+  HUMMUS_PITA_TODDLER
+];
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {

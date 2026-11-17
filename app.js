@@ -193,7 +193,12 @@
   }
 
   function buildDefaultWeek() {
-    return buildWeek(MAIN_DISH_RECIPES, SNACK_RECIPES, SNACK_RECIPES, TODDLER_VEGETABLE_OPTIONS, TODDLER_MAIN_RECIPES);
+    // Toddler lunch main defaults to Broccoli Bites every day (not cycled
+    // through the full catalog, unlike the adult slots) - passing a
+    // single-element pool makes `toddlerMainPool[i % toddlerMainPool.length]`
+    // always resolve to Broccoli Bites while still fitting buildWeek's
+    // generic per-day pool pattern.
+    return buildWeek(MAIN_DISH_RECIPES, SNACK_RECIPES, SNACK_RECIPES, TODDLER_VEGETABLE_OPTIONS, [TODDLER_MAIN_RECIPES[0]]);
   }
 
   // Builds a randomized week for the "Generate Weekly Plan" button, drawing
@@ -211,8 +216,7 @@
   function defaultState() {
     return {
       week: buildDefaultWeek(),
-      makeGranolaBatch: true,
-      makeBroccoliBatch: true
+      makeGranolaBatch: true
     };
   }
 
@@ -431,8 +435,7 @@
   function renderGroceryList() {
     const container = document.getElementById('groceryList');
     const categories = buildGroceryList(state.week, RECIPES_BY_ID, {
-      makeGranolaBatch: state.makeGranolaBatch,
-      makeBroccoliBitesBatch: state.makeBroccoliBatch
+      makeGranolaBatch: state.makeGranolaBatch
     });
 
     const order = ['Produce', 'Dairy', 'Protein-Legumes', 'Pantry', 'Other'];
@@ -1015,7 +1018,6 @@
 
   function handleBatchCheckboxChange() {
     state.makeGranolaBatch = document.getElementById('makeGranolaBatch').checked;
-    state.makeBroccoliBatch = document.getElementById('makeBroccoliBatch').checked;
     saveState();
     renderGroceryList();
   }
@@ -1039,7 +1041,6 @@
     renderMicronutrients();
     renderGroceryList();
     document.getElementById('makeGranolaBatch').checked = state.makeGranolaBatch;
-    document.getElementById('makeBroccoliBatch').checked = state.makeBroccoliBatch;
   }
 
   function initRecipeBrowser() {
@@ -1137,7 +1138,6 @@
     document.getElementById('resetBtn').addEventListener('click', handleReset);
     document.getElementById('generatePlanBtn').addEventListener('click', handleGeneratePlan);
     document.getElementById('makeGranolaBatch').addEventListener('change', handleBatchCheckboxChange);
-    document.getElementById('makeBroccoliBatch').addEventListener('change', handleBatchCheckboxChange);
     document.getElementById('printGroceryBtn').addEventListener('click', () => window.print());
     document.getElementById('settingsBtn').addEventListener('click', showSettingsModal);
     document.getElementById('closeSettingsBtn').addEventListener('click', hideSettingsModal);

@@ -390,6 +390,35 @@ const INGREDIENT_DB = {
     category: 'Produce',
     per100g: { calories: 23, protein: 2.1, carbs: 3.7, fat: 0.5, fiber: 2.8, calcium: 67, iron: 1.77, vitaminD: 0, vitaminC: 27, vitaminA: 337, potassium: 521, vitaminB12: 0 },
     units: { cup: 16, tbsp: 1, g: 1 }
+  },
+  // Added for the toddler-lunch-main catalog (Yogurt & Granola Parfait uses
+  // store-bought/pre-made granola as a standalone ingredient; this is a
+  // generic standard granola estimate, separate from the homemade Granola
+  // recipe's own derived-from-ingredients nutrition).
+  granola: {
+    category: 'Pantry',
+    per100g: { calories: 471, protein: 10, carbs: 64, fat: 20, fiber: 7, calcium: 59, iron: 2.5, vitaminD: 0, vitaminC: 0.5, vitaminA: 2, potassium: 300, vitaminB12: 0 },
+    units: { cup: 120, tbsp: 7.5, g: 1 }
+  },
+  'whole wheat flour': {
+    category: 'Pantry',
+    per100g: { calories: 340, protein: 13.2, carbs: 72.6, fat: 2.5, fiber: 10.7, calcium: 34, iron: 3.9, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 405, vitaminB12: 0 },
+    units: { cup: 120, tbsp: 7.5, g: 1 }
+  },
+  zucchini: {
+    category: 'Produce',
+    per100g: { calories: 17, protein: 1.2, carbs: 3.1, fat: 0.3, fiber: 1, calcium: 16, iron: 0.4, vitaminD: 0, vitaminC: 17.9, vitaminA: 10, potassium: 261, vitaminB12: 0 },
+    units: { cup: 124, each: 196, g: 1 }
+  },
+  'baking powder': {
+    category: 'Pantry',
+    per100g: { calories: 53, protein: 0, carbs: 27.7, fat: 0, fiber: 0.2, calcium: 5876, iron: 11.9, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 20, vitaminB12: 0 },
+    units: { tsp: 4.6, tbsp: 13.8, g: 1 }
+  },
+  'pita bread': {
+    category: 'Pantry',
+    per100g: { calories: 275, protein: 9.1, carbs: 55.7, fat: 1.2, fiber: 2.2, calcium: 52, iron: 2.4, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 146, vitaminB12: 0 },
+    units: { each: 60, g: 1 }
   }
 };
 
