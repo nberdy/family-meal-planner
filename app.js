@@ -545,7 +545,7 @@
 
     container.innerHTML = recipes.map(r => `
       <button type="button" class="recipe-list-item${r.id === selectedRecipeId ? ' active' : ''}" data-recipe-id="${r.id}">
-        <span class="recipe-list-name">${r.name}${r.isCustom ? ' <span class="custom-tag">custom</span>' : ''}${r.isEdited ? ' <span class="custom-tag edited-tag">edited</span>' : ''}</span>
+        <span class="recipe-list-name">${r.name}</span>
         <span class="recipe-list-meta">${MEAL_TYPE_LABELS[r.mealType]} &middot; ${r.servings} servings</span>
       </button>
     `).join('') || '<p class="placeholder-text">No recipes match this filter.</p>';
@@ -564,7 +564,7 @@
     const n = recipePerServingNutrients(recipe);
     container.innerHTML = `
       <div class="recipe-detail-header">
-        <h3>${recipe.name}${recipe.isCustom ? ' <span class="custom-tag">custom</span>' : ''}${recipe.isEdited ? ' <span class="custom-tag edited-tag">edited</span>' : ''}</h3>
+        <h3>${recipe.name}</h3>
         <div class="recipe-detail-meta">
           ${MEAL_TYPE_LABELS[recipe.mealType]} &middot; ${recipe.servings} servings &middot;
           Prep ${recipe.prepMin}min + Cook ${recipe.cookMin}min = ${recipe.prepMin + recipe.cookMin}min total
@@ -868,7 +868,6 @@
       renderRecipeList();
       renderMicronutrients();
       renderGroceryList();
-      alert(`"${updated.name}" was updated.`);
       return;
     }
 
@@ -887,7 +886,6 @@
     recipeFilter = 'all';
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
     renderRecipeList();
-    alert(`"${recipe.name}" was added and is now selectable in the weekly planner dropdowns.`);
   }
 
   // ---------- USDA FoodData Central (FDC) lookup ----------
