@@ -746,7 +746,7 @@
     document.getElementById('saveRecipeBtn').textContent = 'Save Recipe';
     document.getElementById('addRecipeForm').reset();
     document.getElementById('recipeMealType').disabled = false;
-    resetIngredientRows(3);
+    resetIngredientRows(1);
     showAddRecipePanel();
   }
 
@@ -773,7 +773,7 @@
     document.getElementById('addIngredientPanel').style.display = 'none';
     const panel = document.getElementById('addRecipePanel');
     panel.style.display = '';
-    if (!document.getElementById('recipeIngredientRows').children.length) resetIngredientRows(3);
+    if (!document.getElementById('recipeIngredientRows').children.length) resetIngredientRows(1);
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function hideAddRecipePanel() {
