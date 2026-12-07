@@ -14,9 +14,22 @@
  *       iron/vitaminC/vitaminA: mg or mcg as noted, vitaminD/vitaminB12: mcg
  *       (calcium mg, iron mg, vitaminD mcg, vitaminC mg, vitaminA mcg RAE,
  *        potassium mg, vitaminB12 mcg)
- *   units: gram weight for each unit this ingredient is ever measured in
- *          within the recipe catalog (cup, tbsp, tsp, oz, g, ml, each, slice,
- *          clove, stick)
+ *   units: gram weight for each unit this ingredient declares explicitly
+ *          (usually whatever units the recipe catalog actually measures it
+ *          in - cup, tbsp, tsp, oz, g, ml, each, slice, clove, stick).
+ *
+ * Every ingredient supports all 8 "common" units (cup, tbsp, tsp, g, oz, lb,
+ * ml, kg) even though most entries only declare a few of them directly:
+ *   - Mass units (g/oz/lb/kg) are always inter-convertible via fixed factors
+ *     that don't depend on the ingredient (see GENERIC_UNIT_GRAMS below), so
+ *     they never need to be declared per-ingredient.
+ *   - Volume units (cup/tbsp/tsp/ml) depend on the ingredient's density, so
+ *     each entry only needs to declare ONE of cup/tbsp/tsp (its "volume
+ *     anchor") - the rest are derived automatically from standard
+ *     cup/tbsp/tsp/ml ratios by resolveUnitGrams() in nutrition.js. A few
+ *     ingredients with no natural volume measure (egg, bread, tortillas,
+ *     garlic, etc.) have a judgment-call cup estimate added inline below so
+ *     every ingredient still has a volume anchor.
  */
 
 const INGREDIENT_DB = {
@@ -68,7 +81,9 @@ const INGREDIENT_DB = {
   egg: {
     category: 'Protein-Legumes',
     per100g: { calories: 143, protein: 12.6, carbs: 0.7, fat: 9.5, fiber: 0, calcium: 56, iron: 1.8, vitaminD: 2, vitaminC: 0, vitaminA: 149, potassium: 138, vitaminB12: 1.1 },
-    units: { each: 50, g: 1 }
+    // cup: judgment call - USDA estimates ~243g for 1 cup of beaten/whole eggs
+    // (~4-5 large eggs); unlocks tbsp/tsp/ml for this ingredient too.
+    units: { each: 50, g: 1, cup: 243 }
   },
   breadcrumbs: {
     category: 'Pantry',
@@ -153,12 +168,15 @@ const INGREDIENT_DB = {
   bread: {
     category: 'Pantry',
     per100g: { calories: 247, protein: 13, carbs: 41, fat: 3.4, fiber: 7, calcium: 107, iron: 2.5, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 248, vitaminB12: 0 },
-    units: { slice: 28, g: 1 }
+    // cup: judgment call - USDA estimate for cubed bread (~30g/cup, loosely packed).
+    units: { slice: 28, g: 1, cup: 30 }
   },
   tortillas: {
     category: 'Pantry',
     per100g: { calories: 312, protein: 8.2, carbs: 50.6, fat: 7.2, fiber: 3, calcium: 133, iron: 3.3, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 150, vitaminB12: 0 },
-    units: { each: 45, g: 1 }
+    // cup: judgment call - tortillas aren't usually cup-measured; estimated
+    // as ~30g/cup for torn/chopped pieces, loosely packed.
+    units: { each: 45, g: 1, cup: 30 }
   },
   'mixed nuts': {
     category: 'Protein-Legumes',
@@ -203,7 +221,8 @@ const INGREDIENT_DB = {
   garlic: {
     category: 'Produce',
     per100g: { calories: 149, protein: 6.4, carbs: 33.1, fat: 0.5, fiber: 2.1, calcium: 181, iron: 1.7, vitaminD: 0, vitaminC: 31.2, vitaminA: 0, potassium: 401, vitaminB12: 0 },
-    units: { clove: 3, g: 1 }
+    // cup: judgment call - USDA estimate for chopped garlic (~136g/cup).
+    units: { clove: 3, g: 1, cup: 136 }
   },
   ginger: {
     category: 'Produce',
@@ -258,7 +277,8 @@ const INGREDIENT_DB = {
   'whole wheat crackers': {
     category: 'Pantry',
     per100g: { calories: 420, protein: 9, carbs: 70, fat: 12, fiber: 8, calcium: 30, iron: 3, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 180, vitaminB12: 0 },
-    units: { oz: 28.35, g: 1 }
+    // cup: judgment call - light, crushed-cracker estimate (~85g/cup).
+    units: { oz: 28.35, g: 1, cup: 85 }
   },
   grapes: {
     category: 'Produce',
@@ -268,12 +288,15 @@ const INGREDIENT_DB = {
   'string cheese': {
     category: 'Dairy',
     per100g: { calories: 280, protein: 22, carbs: 2.2, fat: 17.1, fiber: 0, calcium: 505, iron: 0.4, vitaminD: 0, vitaminC: 0, vitaminA: 179, potassium: 95, vitaminB12: 1.2 },
-    units: { stick: 28, g: 1 }
+    // cup: judgment call - shredded-cheese estimate consistent with other
+    // mozzarella-style cheeses in this DB (~113g/cup).
+    units: { stick: 28, g: 1, cup: 113 }
   },
   'pita chips': {
     category: 'Pantry',
     per100g: { calories: 452, protein: 11, carbs: 66, fat: 15, fiber: 5, calcium: 20, iron: 3, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 150, vitaminB12: 0 },
-    units: { oz: 28.35, g: 1 }
+    // cup: judgment call - light chip estimate (~30g/cup).
+    units: { oz: 28.35, g: 1, cup: 30 }
   },
   banana: {
     category: 'Produce',
@@ -438,7 +461,8 @@ const INGREDIENT_DB = {
   'pita bread': {
     category: 'Pantry',
     per100g: { calories: 275, protein: 9.1, carbs: 55.7, fat: 1.2, fiber: 2.2, calcium: 52, iron: 2.4, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 146, vitaminB12: 0 },
-    units: { each: 60, g: 1 }
+    // cup: judgment call - cubed/torn pita estimate, same as sliced bread (~30g/cup).
+    units: { each: 60, g: 1, cup: 30 }
   },
   // Added for "Vegetarian Skillet Chili" (NYT Cooking import). No USDA FDC
   // API key was available in this chat session, so these use standard
@@ -521,7 +545,8 @@ const INGREDIENT_DB = {
   'chili pepper': {
     category: 'Produce',
     per100g: { calories: 40, protein: 1.9, carbs: 8.8, fat: 0.4, fiber: 1.5, calcium: 14, iron: 1, vitaminD: 0, vitaminC: 144, vitaminA: 48, potassium: 322, vitaminB12: 0 },
-    units: { each: 5, g: 1 }
+    // cup: judgment call - USDA estimate for chopped hot chili peppers (~90g/cup).
+    units: { each: 5, g: 1, cup: 90 }
   },
   // Added for "Bright Rice" (NYT Cooking import, dinner side dish). No
   // USDA FDC API key was available in this chat session, so these use
@@ -546,8 +571,12 @@ const INGREDIENT_DB = {
   }
 };
 
-// Unit normalization: generic fallback grams for universal units if an
-// ingredient doesn't declare one explicitly (rarely needed).
+// Mass-unit conversions that apply to ANY ingredient regardless of density
+// (1g, 1kg, 1oz, 1lb always weigh the same, unlike volume units). `ml` is
+// included as a last-resort fallback (water-density assumption) but in
+// practice every ingredient above declares a cup/tbsp/tsp volume anchor, so
+// resolveUnitGrams() in nutrition.js derives a proper density-aware `ml`
+// value before ever falling back to this generic one.
 const GENERIC_UNIT_GRAMS = { g: 1, kg: 1000, oz: 28.35, lb: 453.6, ml: 1 };
 
 if (typeof module !== 'undefined' && module.exports) {

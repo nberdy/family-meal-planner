@@ -23,6 +23,46 @@ function addNutrients(a, b, scale) {
   return a;
 }
 
+// Standard US volume ratios, used to derive cup/tbsp/tsp/ml from each other.
+const CUP_TO_TBSP = 16;
+const CUP_TO_TSP = 48;
+const CUP_TO_ML = 236.588;
+
+// All ingredients support these 8 "common" units. Mass units (g/oz/lb/kg)
+// always resolve via GENERIC_UNIT_GRAMS. Volume units (cup/tbsp/tsp/ml) are
+// derived per-ingredient from whichever one of cup/tbsp/tsp that ingredient
+// declares (see resolveUnitGrams below) - see data/ingredients.js for the
+// per-ingredient "volume anchor" convention.
+const COMMON_UNITS = ['cup', 'tbsp', 'tsp', 'g', 'oz', 'lb', 'ml', 'kg'];
+
+// Returns the ingredient's cup-to-gram conversion, derived from whichever of
+// cup/tbsp/tsp is declared directly on the entry (its "volume anchor").
+function getCupGramsForEntry(entry) {
+  if (!entry || !entry.units) return undefined;
+  if (entry.units.cup !== undefined) return entry.units.cup;
+  if (entry.units.tbsp !== undefined) return entry.units.tbsp * CUP_TO_TBSP;
+  if (entry.units.tsp !== undefined) return entry.units.tsp * CUP_TO_TSP;
+  return undefined;
+}
+
+// Resolves the gram weight of one `unit` of a given ingredient DB entry.
+// Checks the entry's own declared units first, then derives cup/tbsp/tsp/ml
+// from whichever volume unit the entry declares, then falls back to the
+// fixed (density-independent) mass-unit factors in GENERIC_UNIT_GRAMS.
+function resolveUnitGrams(entry, unit) {
+  if (entry && entry.units && entry.units[unit] !== undefined) return entry.units[unit];
+  if (unit === 'cup' || unit === 'tbsp' || unit === 'tsp' || unit === 'ml') {
+    const cupGrams = getCupGramsForEntry(entry);
+    if (cupGrams !== undefined) {
+      if (unit === 'cup') return cupGrams;
+      if (unit === 'tbsp') return cupGrams / CUP_TO_TBSP;
+      if (unit === 'tsp') return cupGrams / CUP_TO_TSP;
+      if (unit === 'ml') return cupGrams / CUP_TO_ML;
+    }
+  }
+  return GENERIC_UNIT_GRAMS[unit];
+}
+
 // Convert a {name, qty, unit} ingredient line into grams.
 function ingredientToGrams(name, qty, unit) {
   const entry = INGREDIENT_DB[name];
@@ -30,9 +70,7 @@ function ingredientToGrams(name, qty, unit) {
     console.warn(`Unknown ingredient "${name}" - treated as 0g/0 nutrition.`);
     return 0;
   }
-  const unitGrams = (entry.units && entry.units[unit] !== undefined)
-    ? entry.units[unit]
-    : GENERIC_UNIT_GRAMS[unit];
+  const unitGrams = resolveUnitGrams(entry, unit);
   if (unitGrams === undefined) {
     console.warn(`No gram conversion for unit "${unit}" on ingredient "${name}".`);
     return 0;
@@ -120,8 +158,11 @@ function computeDayAdultNutrients(selections, recipesById) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     NUTRIENT_KEYS,
+    COMMON_UNITS,
     zeroNutrients,
     addNutrients,
+    getCupGramsForEntry,
+    resolveUnitGrams,
     ingredientToGrams,
     ingredientNutrients,
     recipeTotalNutrients,

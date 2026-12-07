@@ -726,14 +726,13 @@
     renderGroceryList();
   }
 
-  // Units that always resolve via GENERIC_UNIT_GRAMS regardless of what the
-  // ingredient declares, so they're safe to always offer.
-  const SAFE_GENERIC_UNITS = ['g', 'oz', 'kg', 'lb', 'ml'];
-
+  // COMMON_UNITS (cup/tbsp/tsp/g/oz/lb/ml/kg, defined in nutrition.js) always
+  // resolve for every ingredient via resolveUnitGrams(), so they're safe to
+  // always offer regardless of what units the ingredient declares directly.
   function populateUnitSelect(selectEl, ingredientName, preferredUnit) {
     const entry = INGREDIENT_DB[ingredientName];
     const declared = entry && entry.units ? Object.keys(entry.units) : [];
-    const combined = Array.from(new Set([...declared, ...SAFE_GENERIC_UNITS]));
+    const combined = Array.from(new Set([...declared, ...COMMON_UNITS]));
     selectEl.innerHTML = combined.map(u => `<option value="${u}">${u}</option>`).join('');
     if (preferredUnit && combined.includes(preferredUnit)) selectEl.value = preferredUnit;
   }
