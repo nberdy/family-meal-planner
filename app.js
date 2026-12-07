@@ -1106,7 +1106,6 @@
       sel.appendChild(opt);
     });
     document.getElementById('recipeIngredientRows').appendChild(createIngredientRow({ name, unit: 'g' }));
-    alert(`"${capitalize(name)}" was added to the ingredient database and added as a new ingredient line.`);
   }
 
   // ---------- Event handling ----------
