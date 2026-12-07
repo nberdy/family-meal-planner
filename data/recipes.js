@@ -404,6 +404,134 @@ const DINNER_RECIPES = [
       'Add beans, tomatoes and a few large pinches of salt; simmer until the tomatoes break down, about 20 minutes.',
       'Taste and add more salt, chile powder, and/or oregano to taste. Serve with the pickled onions and desired garnishes (cilantro, avocado, sour cream).'
     ]
+  },
+  {
+    // Imported from NYT Cooking: "Chickpea Noodle Soup" by Ali Slagle
+    // (https://cooking.nytimes.com/recipes/1025743-chickpea-noodle-soup).
+    // NYT's own nutrition estimate (605 kcal/28g protein, via Edamam) was
+    // ignored; nutrition below is computed from this app's ingredient DB.
+    // Judgment calls: "2 (15-ounce) cans chickpeas" -> 30 oz (same
+    // can-to-oz convention used for Vegetarian Skillet Chili's beans);
+    // "4 ounces...pasta" -> 4 oz (falls back to the generic oz-to-gram
+    // table since 'pasta' has no dedicated oz unit); the two thyme
+    // sprigs/bay leaves are an aromatic removed before serving and are
+    // not added as a tracked ingredient (same convention as bay leaves
+    // elsewhere); "salt and pepper to taste" -> a modest default 1/4 tsp
+    // salt (pepper omitted as nutritionally negligible, per existing
+    // convention); the recipe's two separate 1/4 cup dill additions are
+    // combined into one 1/2 cup dill ingredient line.
+    id: 'chickpea-noodle-soup',
+    name: 'Chickpea Noodle Soup',
+    mealType: 'dinner',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'olive oil', qty: 0.25, unit: 'cup' },
+      { name: 'carrots', qty: 2, unit: 'each' },
+      { name: 'celery', qty: 2, unit: 'each' },
+      { name: 'onion', qty: 1, unit: 'each' },
+      { name: 'nutritional yeast', qty: 0.25, unit: 'cup' },
+      { name: 'turmeric', qty: 0.25, unit: 'tsp' },
+      { name: 'dill', qty: 0.5, unit: 'cup' },
+      { name: 'salt', qty: 0.25, unit: 'tsp' }, // "salt and black pepper to taste" - modest default amount
+      { name: 'vegetable broth', qty: 4, unit: 'cup' },
+      { name: 'chickpeas', qty: 30, unit: 'oz' }, // "2 (15-ounce) cans chickpeas, drained and rinsed"
+      { name: 'pasta', qty: 4, unit: 'oz' } // "4 ounces long, thin pasta (angel hair)"
+    ],
+    instructions: [
+      'Heat oil in a large pot over medium. Add carrots, celery, onion, nutritional yeast, turmeric, and half the dill. Season with salt and pepper; cook, stirring occasionally, until softened and juicy, 7 to 10 minutes.',
+      'Add 2 cups water, the vegetable broth, and chickpeas. Bring to a boil over high heat. Season to taste.',
+      'Add pasta (broken into short pieces) and cook, stirring occasionally, until tender, per package directions. Stir in remaining dill before serving.'
+    ]
+  },
+  {
+    // Imported from NYT Cooking: "Mushroom Ragu Pasta" by Alexa Weibel
+    // (https://cooking.nytimes.com/recipes/1020658-mushroom-ragu-pasta).
+    // NYT's own nutrition estimate (1012 kcal/30g protein, via Edamam) was
+    // ignored; nutrition below is computed from this app's ingredient DB.
+    // Lacto-vegetarian constraint: the original recipe allows "chicken or
+    // vegetable stock" - vegetable broth is used here to keep the recipe
+    // lacto-vegetarian. Judgment calls: NYT gave only one combined 30-min
+    // total time, split here as 10 min prep / 20 min cook; the "2 tsp
+    // dried porcini mushroom powder, optional" was omitted (specialty
+    // item, not required for the dish and not in the ingredient DB); "1
+    // pound spaghettini or angel hair pasta" and "1 1/2 pounds mixed
+    // mushrooms" use the generic oz-to-gram fallback (16 oz / 24 oz) since
+    // neither 'pasta' nor 'mushrooms' declares a dedicated lb unit; black
+    // pepper "to taste" is omitted as nutritionally negligible, per
+    // existing convention, while salt gets a modest default amount.
+    id: 'mushroom-ragu-pasta',
+    name: 'Mushroom Ragu Pasta',
+    mealType: 'dinner',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'vegetable broth', qty: 5, unit: 'cup' },
+      { name: 'heavy cream', qty: 1, unit: 'cup' },
+      { name: 'thyme', qty: 4, unit: 'tsp' },
+      { name: 'salt', qty: 1, unit: 'tsp' }, // "kosher salt to taste" - modest default amount
+      { name: 'olive oil', qty: 0.333, unit: 'cup' },
+      { name: 'mushrooms', qty: 24, unit: 'oz' }, // "1 1/2 pounds mixed fresh mushrooms, finely chopped"
+      { name: 'shallots', qty: 3, unit: 'each' },
+      { name: 'garlic', qty: 4, unit: 'clove' },
+      { name: 'port wine', qty: 0.333, unit: 'cup' },
+      { name: 'pasta', qty: 16, unit: 'oz' } // "1 pound spaghettini or angel hair pasta"
+    ],
+    instructions: [
+      'Add vegetable broth, cream, 1 teaspoon thyme, and 2 teaspoons salt to a large pot; bring to a boil over high heat.',
+      'Meanwhile, heat oil over medium-high in a large skillet. Add mushrooms, shallots, garlic, and 2 teaspoons thyme. Season with salt and pepper; cook, stirring occasionally, until caramelized and tender, about 12 minutes.',
+      'Add port wine and stir until nearly cooked off, about 2 minutes. Remove from heat and cover to keep warm.',
+      'Add pasta to the boiling cream mixture, reduce heat to medium, and cook, stirring frequently, until al dente and the sauce is silky, 6 to 7 minutes (add a splash of water if needed). Season to taste.',
+      'Transfer pasta to bowls, top with the mushroom mixture and remaining 1 teaspoon thyme, and serve immediately.'
+    ]
+  },
+  {
+    // Imported from NYT Cooking: "Masoor Dal (Spiced Red Lentils)" by
+    // Nigella Lawson
+    // (https://cooking.nytimes.com/recipes/7517-masoor-dal-spiced-red-lentils).
+    // NYT's own nutrition estimate (222 kcal/9g protein, via Edamam) was
+    // ignored; nutrition below is computed from this app's ingredient DB.
+    // Judgment calls: NYT gives a "4 to 6 servings" range - 5 (the
+    // midpoint) is used as the representative serving count; the 45-min
+    // total time is split here as 15 min prep / 30 min cook; red lentils
+    // reuse the existing generic 'lentils' entry (same convention as the
+    // earlier "Red Lentil Dal with Rice" recipe); "1 Thai or bird's-eye
+    // red chili" is mapped to a new small 'chili pepper' entry (qty 1,
+    // unit each, ~5g); the optional fresh coconut garnish is omitted from
+    // the ingredient list (optional, not required for the dish).
+    id: 'masoor-dal-spiced-red-lentils',
+    name: 'Masoor Dal (Spiced Red Lentils)',
+    mealType: 'dinner',
+    servings: 5,
+    prepMin: 15,
+    cookMin: 30,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'vegetable oil', qty: 2, unit: 'tbsp' },
+      { name: 'onion', qty: 1, unit: 'cup' },
+      { name: 'sweet potato', qty: 2.5, unit: 'cup' },
+      { name: 'ginger', qty: 1, unit: 'tbsp' },
+      { name: 'garlic', qty: 2, unit: 'clove' },
+      { name: 'chili pepper', qty: 1, unit: 'each' },
+      { name: 'lentils', qty: 1, unit: 'cup' },
+      { name: 'ground coriander', qty: 2, unit: 'tsp' },
+      { name: 'cumin', qty: 2, unit: 'tsp' },
+      { name: 'turmeric', qty: 2, unit: 'tsp' },
+      { name: 'ground ginger', qty: 1, unit: 'tsp' },
+      { name: 'crushed tomatoes', qty: 1, unit: 'cup' },
+      { name: 'salt', qty: 0.5, unit: 'tsp' }, // "salt to taste" - modest default amount
+      { name: 'cilantro', qty: 3, unit: 'tbsp' }
+    ],
+    instructions: [
+      'In a large saucepan over medium-low heat, heat oil and saute onion until softened. Add sweet potato and saute about 5 minutes. Add ginger and garlic, then reduce heat to low.',
+      'Finely dice the chili and add it, along with the lentils, ground coriander, cumin, turmeric, and ground ginger. Stir until the lentils are coated. Add the crushed tomatoes and 4 cups water, bring to a boil, then reduce to a fast simmer. Cook uncovered until the lentils and sweet potato are soft, about 25 minutes.',
+      'Season to taste with salt and simmer until thickened, about 10 minutes, whisking to combine.',
+      'Serve in bowls, sprinkled with cilantro (and fresh coconut, if using).'
+    ]
   }
 ];
 

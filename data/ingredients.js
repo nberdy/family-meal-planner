@@ -457,6 +457,71 @@ const INGREDIENT_DB = {
     category: 'Pantry',
     per100g: { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, calcium: 0, iron: 0, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 0, vitaminB12: 0 },
     units: { tsp: 6, tbsp: 18, g: 1 }
+  },
+  // Added for "Chickpea Noodle Soup" (NYT Cooking import). No USDA FDC API
+  // key was available in this chat session, so these use standard
+  // USDA-style approximate values as the documented manual fallback.
+  celery: {
+    category: 'Produce',
+    per100g: { calories: 16, protein: 0.7, carbs: 3, fat: 0.2, fiber: 1.6, calcium: 40, iron: 0.2, vitaminD: 0, vitaminC: 3.1, vitaminA: 22, potassium: 260, vitaminB12: 0 },
+    units: { cup: 101, each: 40, g: 1 }
+  },
+  'vegetable broth': {
+    category: 'Pantry',
+    per100g: { calories: 3, protein: 0.2, carbs: 0.5, fat: 0.1, fiber: 0, calcium: 4, iron: 0.1, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 20, vitaminB12: 0 },
+    units: { cup: 240, g: 1, ml: 1 }
+  },
+  'nutritional yeast': {
+    category: 'Pantry',
+    per100g: { calories: 325, protein: 45, carbs: 36, fat: 6, fiber: 20, calcium: 20, iron: 4.5, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 1850, vitaminB12: 44 },
+    units: { cup: 80, tbsp: 5, tsp: 1.7, g: 1 }
+  },
+  dill: {
+    category: 'Produce',
+    per100g: { calories: 43, protein: 3.5, carbs: 7, fat: 1.1, fiber: 2.1, calcium: 208, iron: 6.6, vitaminD: 0, vitaminC: 85, vitaminA: 386, potassium: 738, vitaminB12: 0 },
+    units: { cup: 9, tbsp: 1, g: 1 }
+  },
+  // Added for "Mushroom Ragu Pasta" (NYT Cooking import). No USDA FDC API
+  // key was available in this chat session, so these use standard
+  // USDA-style approximate values as the documented manual fallback.
+  shallots: {
+    category: 'Produce',
+    per100g: { calories: 72, protein: 2.5, carbs: 16.8, fat: 0.1, fiber: 3.2, calcium: 37, iron: 1.2, vitaminD: 0, vitaminC: 8, vitaminA: 1, potassium: 334, vitaminB12: 0 },
+    units: { each: 25, cup: 90, g: 1 }
+  },
+  mushrooms: {
+    category: 'Produce',
+    per100g: { calories: 22, protein: 3.1, carbs: 3.3, fat: 0.3, fiber: 1, calcium: 3, iron: 0.5, vitaminD: 0.2, vitaminC: 2.1, vitaminA: 0, potassium: 318, vitaminB12: 0.04 },
+    units: { cup: 70, g: 1 }
+  },
+  'port wine': {
+    category: 'Pantry',
+    per100g: { calories: 156, protein: 0.1, carbs: 12, fat: 0, fiber: 0, calcium: 8, iron: 0.4, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 95, vitaminB12: 0 },
+    units: { cup: 236, tbsp: 14.75, g: 1 }
+  },
+  thyme: {
+    category: 'Produce',
+    per100g: { calories: 101, protein: 5.6, carbs: 24.5, fat: 1.7, fiber: 14, calcium: 405, iron: 17.45, vitaminD: 0, vitaminC: 160, vitaminA: 311, potassium: 609, vitaminB12: 0 },
+    units: { tsp: 1, tbsp: 3, g: 1 }
+  },
+  // Added for "Masoor Dal (Spiced Red Lentils)" (NYT Cooking import). No
+  // USDA FDC API key was available in this chat session, so these use
+  // standard USDA-style approximate values as the documented manual
+  // fallback.
+  'ground coriander': {
+    category: 'Pantry',
+    per100g: { calories: 298, protein: 12.4, carbs: 55, fat: 17.8, fiber: 41.9, calcium: 709, iron: 16.3, vitaminD: 0, vitaminC: 21, vitaminA: 21, potassium: 1267, vitaminB12: 0 },
+    units: { tsp: 1.8, tbsp: 5.3, g: 1 }
+  },
+  'ground ginger': {
+    category: 'Pantry',
+    per100g: { calories: 335, protein: 9, carbs: 71.6, fat: 4.2, fiber: 14.1, calcium: 114, iron: 19.8, vitaminD: 0, vitaminC: 0.8, vitaminA: 0, potassium: 1342, vitaminB12: 0 },
+    units: { tsp: 1.8, tbsp: 5.4, g: 1 }
+  },
+  'chili pepper': {
+    category: 'Produce',
+    per100g: { calories: 40, protein: 1.9, carbs: 8.8, fat: 0.4, fiber: 1.5, calcium: 14, iron: 1, vitaminD: 0, vitaminC: 144, vitaminA: 48, potassium: 322, vitaminB12: 0 },
+    units: { each: 5, g: 1 }
   }
 };
 
