@@ -4,9 +4,9 @@
   --color-border: #e1e3dc;
   --color-text: #24261f;
   --color-muted: #6c7066;
-  --color-primary: #3f7d4e;
-  --color-primary-dark: #2d5c38;
-  --color-primary-light: #e8f2ea;
+  --color-primary: #c1440e;
+  --color-primary-dark: #8f3209;
+  --color-primary-light: #fdeee4;
   --color-danger: #b23a3a;
   --color-danger-light: #fbe9e9;
   --color-amber: #b8860b;
@@ -41,6 +41,19 @@ h1, h2, h3, h4 { font-weight: 700; letter-spacing: -0.01em; }
 }
 
 .app-header h1 { margin: 0; font-size: 1.45rem; }
+
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.app-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
 
 .household-size-row {
   display: flex;
@@ -504,7 +517,7 @@ form textarea { resize: vertical; }
   cursor: pointer;
   font-size: 0.85rem;
 }
-.off-result-item:hover { border-color: var(--color-primary, #2f6f4f); background: #f3f8f5; }
+.off-result-item:hover { border-color: var(--color-primary); background: var(--color-primary-light); }
 .off-result-name { font-weight: 600; }
 .off-result-brand { color: var(--color-muted); font-size: 0.78rem; white-space: nowrap; }
 
