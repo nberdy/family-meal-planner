@@ -53,6 +53,22 @@ Bites contains egg and is deliberately flagged `lactoVegetarian: false`).
 These two catalogs are out of scope for this chat-based workflow unless the
 user explicitly asks to add a toddler-main or breakfast recipe.
 
+**Dinner side dishes**: `data/recipes.js` also exports `DINNER_SIDE_RECIPES`
+(`mealType: 'dinner-side'`) — an optional per-day "Dinner Side" dropdown next
+to the main Dinner dropdown in the weekly grid, defaulting to "None" every
+day (including Saturday — there is no Saturday special-casing anywhere in
+this app anymore). When a side is picked, it contributes one extra serving
+of nutrition to that day's adult totals (on top of the main dinner) and its
+ingredients are added to the grocery list, scaled the same way as the main
+dinner (adultCount + toddlerCount × 0.5 adult-equivalent servings ÷ the side
+recipe's own `servings`). Side dishes use the same recipe object schema as
+everything else (`servings` required, nutrition derived from `ingredients`,
+full `instructions`) and must still be lacto-vegetarian, but — unlike main
+`DINNER_RECIPES` — do **not** need to independently satisfy the 4-6
+servings/<60 min constraints as a complete standalone meal (a side dish
+supplements, rather than replaces, the main dinner). Add new side-dish
+recipes to `DINNER_SIDE_RECIPES` the same way you'd add any other recipe.
+
 ## 2. Ingredient resolution (`data/ingredients.js`)
 
 For every ingredient in a new recipe:

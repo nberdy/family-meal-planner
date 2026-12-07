@@ -10,7 +10,7 @@
   const RECIPE_OVERRIDES_KEY = 'familyMealPlanner.recipeOverrides.v1';
   const DELETED_RECIPES_KEY = 'familyMealPlanner.deletedRecipes.v1';
 
-  const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack', toddler: 'Toddler Lunch Main', breakfast: 'Breakfast' };
+  const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack', toddler: 'Toddler Lunch Main', 'dinner-side': 'Dinner Side', breakfast: 'Breakfast' };
   // Dinner and adult-lunch recipes share one combined pool: every recipe in
   // this catalog is lacto-vegetarian, 4-6 servings, and <60 min total
   // prep+cook, so the same recipe can be used as a dinner one night and as
@@ -20,13 +20,13 @@
   const MAIN_DISH_RECIPES = [...DINNER_RECIPES, ...ADULT_LUNCH_RECIPES];
   const MEAL_CATALOGS = {
     dinner: MAIN_DISH_RECIPES, lunch: MAIN_DISH_RECIPES, snack: SNACK_RECIPES,
-    toddler: TODDLER_MAIN_RECIPES, breakfast: BREAKFAST_RECIPES
+    toddler: TODDLER_MAIN_RECIPES, 'dinner-side': DINNER_SIDE_RECIPES, breakfast: BREAKFAST_RECIPES
   };
 
   // Pristine snapshot of the built-in catalog, captured before any saved
   // overrides are applied, so edited built-in recipes can be reverted.
   const ORIGINAL_RECIPES_BY_ID = {};
-  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...BREAKFAST_RECIPES].forEach(r => {
+  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...DINNER_SIDE_RECIPES, ...BREAKFAST_RECIPES].forEach(r => {
     ORIGINAL_RECIPES_BY_ID[r.id] = JSON.parse(JSON.stringify(r));
   });
 
@@ -144,7 +144,7 @@
 
   // Merge all recipe catalogs into a single id -> recipe lookup map.
   const RECIPES_BY_ID = {};
-  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...BREAKFAST_RECIPES].forEach(r => { RECIPES_BY_ID[r.id] = r; });
+  [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...DINNER_SIDE_RECIPES, ...BREAKFAST_RECIPES].forEach(r => { RECIPES_BY_ID[r.id] = r; });
 
   // Shuffles a copy of the array (Fisher-Yates); used for weekly-plan
   // generation and defaults so selections vary and avoid repeats where the
@@ -185,6 +185,7 @@
         snack1Id,
         snack2Id,
         dinnerId: dinnerIds[i],
+        dinnerSideId: null, // optional, defaults to "None" every day
         toddlerMainId: toddlerMainPool[i % toddlerMainPool.length].id,
         toddlerVegetable: vegPool[i % vegPool.length],
         toddlerFruit: fruitPool[i % fruitPool.length]
@@ -246,6 +247,12 @@
         if (!day.toddlerMainId || !RECIPES_BY_ID[day.toddlerMainId]) {
           day.toddlerMainId = TODDLER_MAIN_RECIPES[0].id;
         }
+        // Dinner side is optional - "None" (null/falsy) is a valid state, so
+        // only repair it if it points at a recipe that no longer exists.
+        if (day.dinnerSideId && !RECIPES_BY_ID[day.dinnerSideId]) {
+          day.dinnerSideId = null;
+        }
+        if (day.dinnerSideId === undefined) day.dinnerSideId = null;
         if (!day.toddlerFruit || !TODDLER_FRUIT_OPTIONS.includes(day.toddlerFruit)) {
           day.toddlerFruit = TODDLER_LUNCH_FIXED.defaultFruit;
         }
@@ -381,6 +388,8 @@
     addSelectRow(grid, 'Snack 2', 'snack2Id', SNACK_RECIPES);
     // Dinner row (selectable every day).
     addSelectRow(grid, 'Dinner', 'dinnerId', MAIN_DISH_RECIPES);
+    // Dinner side row (optional, defaults to "None" every day).
+    addSelectRow(grid, 'Dinner Side', 'dinnerSideId', DINNER_SIDE_RECIPES, { allowNone: true });
 
     // Adult macros row.
     addCell('Adult Macros', 'row-label');
@@ -394,7 +403,8 @@
     updateAllMacroCells();
   }
 
-  function addSelectRow(grid, label, slotKey, catalog) {
+  function addSelectRow(grid, label, slotKey, catalog, options) {
+    const allowNone = options && options.allowNone;
     const labelDiv = document.createElement('div');
     labelDiv.className = 'grid-cell row-label';
     labelDiv.textContent = label;
@@ -407,6 +417,13 @@
       select.className = 'meal-select';
       select.dataset.day = i;
       select.dataset.slot = slotKey;
+      if (allowNone) {
+        const noneOpt = document.createElement('option');
+        noneOpt.value = '';
+        noneOpt.textContent = 'None';
+        if (!state.week[i][slotKey]) noneOpt.selected = true;
+        select.appendChild(noneOpt);
+      }
       catalog.forEach(r => {
         const opt = document.createElement('option');
         opt.value = r.id;
@@ -508,7 +525,7 @@
   let recipeFilter = 'all';
 
   function allRecipes() {
-    return [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...BREAKFAST_RECIPES];
+    return [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...DINNER_SIDE_RECIPES, ...BREAKFAST_RECIPES];
   }
 
   function renderRecipeList() {
@@ -611,6 +628,12 @@
           touchedPlanner = true;
         }
       });
+      // Dinner side is optional - if the deleted recipe was selected, fall
+      // back to "None" rather than picking another side dish.
+      if (day.dinnerSideId === id) {
+        day.dinnerSideId = null;
+        touchedPlanner = true;
+      }
     });
     if (touchedPlanner) saveState();
 

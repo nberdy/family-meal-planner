@@ -12,6 +12,9 @@
  *     * 0.5) half-portions, combined into one adult-equivalent-servings
  *     figure per day (reduces to the old "~3 adult-equivalent servings"
  *     figure at the default 2 adults / 2 toddlers).
+ *   - Dinner side dishes (optional, defaults to "None" per day) scale the
+ *     same way as the main dinner: (adultCount) full servings + (toddlerCount
+ *     * 0.5) half-portions worth of the side recipe's ingredients.
  *   - Toddler lunch's "main" is selectable per day from TODDLER_MAIN_RECIPES
  *     (defaults to Broccoli Bites) and is scaled the same way as adult
  *     lunch/snacks: one serving per toddler per day, demand summed across
@@ -72,7 +75,11 @@ const PREFERRED_DISPLAY_UNIT = {
   seitan: 'oz', 'protein powder': 'scoop',
   granola: 'cup', 'whole wheat flour': 'cup', zucchini: 'cup',
   'baking powder': 'tsp', 'pita bread': 'each',
-  strawberries: 'cup', orange: 'each', mango: 'each', pineapple: 'cup'
+  strawberries: 'cup', orange: 'each', mango: 'each', pineapple: 'cup',
+  celery: 'cup', 'vegetable broth': 'cup', 'nutritional yeast': 'tbsp', dill: 'tbsp',
+  shallots: 'each', mushrooms: 'cup', 'port wine': 'cup', thyme: 'tsp',
+  'ground coriander': 'tsp', 'ground ginger': 'tsp', 'chili pepper': 'each',
+  'basmati rice': 'cup', 'mustard seeds': 'tbsp', 'ground cloves': 'tsp'
 };
 
 function addGrams(bucket, name, grams) {
@@ -98,6 +105,7 @@ function buildGroceryList(weekPlan, recipesById, options) {
     const snack1 = recipesById[day.snack1Id];
     const snack2 = recipesById[day.snack2Id];
     const dinner = recipesById[day.dinnerId];
+    const dinnerSide = day.dinnerSideId ? recipesById[day.dinnerSideId] : null;
     const toddlerMain = recipesById[day.toddlerMainId];
 
     [{ recipe: lunch, targetServings: adultCount }, { recipe: snack1, targetServings: adultCount }, { recipe: snack2, targetServings: adultCount },
@@ -113,6 +121,13 @@ function buildGroceryList(weekPlan, recipesById, options) {
     if (dinner) {
       const scale = (adultCount + toddlerCount * 0.5) / dinner.servings; // adults + toddler half-portions
       dinner.ingredients.forEach(ing => {
+        addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit) * scale);
+      });
+    }
+
+    if (dinnerSide) {
+      const scale = (adultCount + toddlerCount * 0.5) / dinnerSide.servings; // scaled the same way as the main dinner
+      dinnerSide.ingredients.forEach(ing => {
         addGrams(gramsByIngredient, ing.name, ingredientToGrams(ing.name, ing.qty, ing.unit) * scale);
       });
     }

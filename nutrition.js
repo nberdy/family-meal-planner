@@ -98,7 +98,9 @@ function toddlerLunchNutrients(mainRecipe, vegetableName) {
 }
 
 // Compute full adult-day nutrition for one day's selections.
-// selections: { lunchId, snack1Id, snack2Id, dinnerId }
+// selections: { lunchId, snack1Id, snack2Id, dinnerId, dinnerSideId }
+// dinnerSideId is optional (null/undefined when "None" is selected) and, when
+// present, contributes one serving on top of the main dinner recipe.
 function computeDayAdultNutrients(selections, recipesById) {
   const total = zeroNutrients();
   addNutrients(total, breakfastNutrients());
@@ -106,10 +108,12 @@ function computeDayAdultNutrients(selections, recipesById) {
   const snack1 = recipesById[selections.snack1Id];
   const snack2 = recipesById[selections.snack2Id];
   const dinner = recipesById[selections.dinnerId];
+  const dinnerSide = selections.dinnerSideId ? recipesById[selections.dinnerSideId] : null;
   if (lunch) addNutrients(total, recipeNutrientsForServings(lunch, 1));
   if (snack1) addNutrients(total, recipeNutrientsForServings(snack1, 1));
   if (snack2) addNutrients(total, recipeNutrientsForServings(snack2, 1));
   if (dinner) addNutrients(total, recipeNutrientsForServings(dinner, 1));
+  if (dinnerSide) addNutrients(total, recipeNutrientsForServings(dinnerSide, 1));
   return total;
 }
 

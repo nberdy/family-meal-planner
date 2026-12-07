@@ -1293,9 +1293,68 @@ const TODDLER_MAIN_RECIPES = [
   HUMMUS_PITA_TODDLER
 ];
 
+/*
+ * DINNER SIDE DISHES
+ * ------------------
+ * Optional side dishes that supplement (not replace) the main dinner
+ * selection. Each day's "Dinner side" slot defaults to "None"; when a
+ * side is picked, its nutrition is added on top of the main dinner's
+ * nutrition for that day, and its ingredients are added to the grocery
+ * list (scaled the same way as the main dinner - adultCount +
+ * toddlerCount x 0.5 adult-equivalents). Side dishes don't need to
+ * independently satisfy the dinner hard constraints as a full meal
+ * (servings 4-6 / <60 min total are not enforced here the same strict
+ * way), but must still be lacto-vegetarian since dinner overall must
+ * stay lacto-vegetarian.
+ */
+const DINNER_SIDE_RECIPES = [
+  {
+    // Imported from NYT Cooking: "Bright Rice" by Nigella Lawson
+    // (https://cooking.nytimes.com/recipes/7518-bright-rice).
+    // NYT's own nutrition estimate (294 kcal/8g protein, via Edamam) was
+    // ignored; nutrition below is computed from this app's ingredient DB.
+    // Judgment calls: NYT gives "4 to 6 servings" - 5 (the midpoint) is
+    // used as the representative serving count, same convention as the
+    // Masoor Dal import; the 30-min total time is split here as 10 min
+    // prep / 20 min cook; "1 cup diced orange bell pepper" reuses the
+    // existing generic 'bell pepper' entry; "1¼ cups basmati rice" is
+    // tracked as dry/uncooked via a new 'basmati rice' entry (distinct
+    // from the existing cooked-rice 'rice' entry, since this rice is
+    // cooked directly in the measured broth); "1 (14-ounce) can
+    // chickpeas" maps to 14 oz on the existing 'chickpeas' entry.
+    id: 'bright-rice',
+    name: 'Bright Rice',
+    mealType: 'dinner-side',
+    servings: 5,
+    prepMin: 10,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      { name: 'vegetable oil', qty: 2, unit: 'tbsp' },
+      { name: 'onion', qty: 0.5, unit: 'cup' },
+      { name: 'bell pepper', qty: 1, unit: 'cup' },
+      { name: 'mustard seeds', qty: 1, unit: 'tbsp' },
+      { name: 'turmeric', qty: 1, unit: 'tsp' },
+      { name: 'ground cloves', qty: 0.125, unit: 'tsp' },
+      { name: 'cinnamon', qty: 0.25, unit: 'tsp' },
+      { name: 'basmati rice', qty: 1.25, unit: 'cup' },
+      { name: 'vegetable broth', qty: 2.5, unit: 'cup' },
+      { name: 'chickpeas', qty: 14, unit: 'oz' },
+      { name: 'salt', qty: 0.25, unit: 'tsp' } // "salt to taste" - modest default amount
+    ],
+    instructions: [
+      'Heat oil over medium in a large saucepan with a tight-fitting lid. Add onion and bell pepper, and saute until softened, about 5 minutes.',
+      'Add mustard seeds, turmeric, cloves, and cinnamon, and saute for 1 minute. Add rice and mix until coated.',
+      'Add vegetable broth and chickpeas. Stir, then bring to a boil. Cover and cook on the lowest heat for 20 minutes. If liquid isn\'t fully absorbed, cover with a towel under the lid and let sit off the heat for 5-10 minutes.',
+      'Fluff the rice with a fork and add salt to taste.'
+    ]
+  }
+];
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     DINNER_RECIPES, ADULT_LUNCH_RECIPES, SNACK_RECIPES,
-    BREAKFAST_RECIPES, TODDLER_MAIN_RECIPES, GRANOLA_RECIPE, BROCCOLI_BITES_RECIPE
+    BREAKFAST_RECIPES, TODDLER_MAIN_RECIPES, DINNER_SIDE_RECIPES,
+    GRANOLA_RECIPE, BROCCOLI_BITES_RECIPE
   };
 }

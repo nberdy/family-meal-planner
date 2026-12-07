@@ -522,6 +522,27 @@ const INGREDIENT_DB = {
     category: 'Produce',
     per100g: { calories: 40, protein: 1.9, carbs: 8.8, fat: 0.4, fiber: 1.5, calcium: 14, iron: 1, vitaminD: 0, vitaminC: 144, vitaminA: 48, potassium: 322, vitaminB12: 0 },
     units: { each: 5, g: 1 }
+  },
+  // Added for "Bright Rice" (NYT Cooking import, dinner side dish). No
+  // USDA FDC API key was available in this chat session, so these use
+  // standard USDA-style approximate values as the documented manual
+  // fallback. 'basmati rice' is tracked as dry/uncooked (unlike the
+  // existing 'rice' entry, which represents cooked rice), since this
+  // recipe's rice is cooked directly in the pan with measured broth.
+  'basmati rice': {
+    category: 'Pantry',
+    per100g: { calories: 356, protein: 7.5, carbs: 78, fat: 0.7, fiber: 1.3, calcium: 11, iron: 0.6, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 95, vitaminB12: 0 },
+    units: { cup: 185, g: 1 }
+  },
+  'mustard seeds': {
+    category: 'Pantry',
+    per100g: { calories: 508, protein: 26.1, carbs: 28.1, fat: 36.2, fiber: 12.2, calcium: 266, iron: 9.2, vitaminD: 0, vitaminC: 3, vitaminA: 1, potassium: 738, vitaminB12: 0 },
+    units: { tsp: 3.3, tbsp: 10, g: 1 }
+  },
+  'ground cloves': {
+    category: 'Pantry',
+    per100g: { calories: 274, protein: 6, carbs: 65.5, fat: 13, fiber: 33.9, calcium: 632, iron: 11.8, vitaminD: 0, vitaminC: 0.2, vitaminA: 10, potassium: 1020, vitaminB12: 0 },
+    units: { tsp: 2.1, tbsp: 6.3, g: 1 }
   }
 };
 
