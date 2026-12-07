@@ -86,14 +86,14 @@ function breakfastNutrients() {
 }
 
 // Toddler lunch (fixed, NOT counted in adult macros): 1 serving of the
-// selected toddler main recipe (defaults to Broccoli Bites) + 1 cup fruit
-// + 1/2 cup vegetable (selectable).
+// selected toddler main recipe (defaults to Broccoli Bites) + 1/4 cup fruit
+// + 1/4 cup vegetable (both selectable).
 function toddlerLunchNutrients(mainRecipe, vegetableName) {
   const total = zeroNutrients();
   const main = mainRecipe || BROCCOLI_BITES_RECIPE;
   addNutrients(total, recipeNutrientsForServings(main, 1));
-  addNutrients(total, ingredientNutrients('mixed fruit', 1, 'cup'));
-  addNutrients(total, ingredientNutrients(vegetableName || TODDLER_LUNCH_FIXED.defaultVegetable, 0.5, 'cup'));
+  addNutrients(total, ingredientNutrients('mixed fruit', TODDLER_LUNCH_FIXED.fruitQty, TODDLER_LUNCH_FIXED.fruitUnit));
+  addNutrients(total, ingredientNutrients(vegetableName || TODDLER_LUNCH_FIXED.defaultVegetable, TODDLER_LUNCH_FIXED.vegetableQty, TODDLER_LUNCH_FIXED.vegetableUnit));
   return total;
 }
 

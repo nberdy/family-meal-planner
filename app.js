@@ -9,6 +9,8 @@
   const CUSTOM_RECIPES_KEY = 'familyMealPlanner.customRecipes.v1';
   const RECIPE_OVERRIDES_KEY = 'familyMealPlanner.recipeOverrides.v1';
   const DELETED_RECIPES_KEY = 'familyMealPlanner.deletedRecipes.v1';
+  const TODDLER_FRUIT_OPTIONS_KEY = 'familyMealPlanner.toddlerFruitOptions.v1';
+  const TODDLER_VEG_OPTIONS_KEY = 'familyMealPlanner.toddlerVegOptions.v1';
 
   const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack', toddler: 'Toddler Lunch Main', 'dinner-side': 'Dinner Side', breakfast: 'Breakfast' };
   // Dinner and adult-lunch recipes share one combined pool: every recipe in
@@ -66,6 +68,28 @@
   function saveDeletedRecipeIds(arr) {
     localStorage.setItem(DELETED_RECIPES_KEY, JSON.stringify(arr));
   }
+  // Toddler lunch fruit/vegetable OPTION LISTS the user has customized
+  // (added/removed entries via Settings). If no customization has been
+  // saved yet, null is returned and the built-in defaults in
+  // data/fixed-items.js are used as-is.
+  function loadCustomToddlerFruitOptions() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(TODDLER_FRUIT_OPTIONS_KEY));
+      return Array.isArray(raw) && raw.length ? raw : null;
+    } catch (e) { console.warn('Failed to load custom toddler fruit options.', e); return null; }
+  }
+  function saveCustomToddlerFruitOptions(arr) {
+    localStorage.setItem(TODDLER_FRUIT_OPTIONS_KEY, JSON.stringify(arr));
+  }
+  function loadCustomToddlerVegOptions() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(TODDLER_VEG_OPTIONS_KEY));
+      return Array.isArray(raw) && raw.length ? raw : null;
+    } catch (e) { console.warn('Failed to load custom toddler vegetable options.', e); return null; }
+  }
+  function saveCustomToddlerVegOptions(arr) {
+    localStorage.setItem(TODDLER_VEG_OPTIONS_KEY, JSON.stringify(arr));
+  }
 
   // Merge any previously-saved custom ingredients/recipes into the in-memory
   // catalogs. Must run before RECIPES_BY_ID is built so new recipes are
@@ -108,6 +132,25 @@
         if (idx >= 0) catalog.splice(idx, 1);
       });
     });
+
+    // Toddler lunch fruit/vegetable option lists - mutated in place (not
+    // reassigned, since they're `const` and other modules close over the
+    // same array references) so a saved customization fully replaces the
+    // built-in default list.
+    const customFruitOptions = loadCustomToddlerFruitOptions();
+    if (customFruitOptions) {
+      TODDLER_FRUIT_OPTIONS.splice(0, TODDLER_FRUIT_OPTIONS.length, ...customFruitOptions);
+      if (!TODDLER_FRUIT_OPTIONS.includes(TODDLER_LUNCH_FIXED.defaultFruit)) {
+        TODDLER_LUNCH_FIXED.defaultFruit = TODDLER_FRUIT_OPTIONS[0];
+      }
+    }
+    const customVegOptions = loadCustomToddlerVegOptions();
+    if (customVegOptions) {
+      TODDLER_VEGETABLE_OPTIONS.splice(0, TODDLER_VEGETABLE_OPTIONS.length, ...customVegOptions);
+      if (!TODDLER_VEGETABLE_OPTIONS.includes(TODDLER_LUNCH_FIXED.defaultVegetable)) {
+        TODDLER_LUNCH_FIXED.defaultVegetable = TODDLER_VEGETABLE_OPTIONS[0];
+      }
+    }
   }
   applyCustomData();
 
@@ -256,6 +299,9 @@
         if (!day.toddlerFruit || !TODDLER_FRUIT_OPTIONS.includes(day.toddlerFruit)) {
           day.toddlerFruit = TODDLER_LUNCH_FIXED.defaultFruit;
         }
+        if (!day.toddlerVegetable || !TODDLER_VEGETABLE_OPTIONS.includes(day.toddlerVegetable)) {
+          day.toddlerVegetable = TODDLER_LUNCH_FIXED.defaultVegetable;
+        }
       });
       // Migrate older saved plans with no headcount fields yet.
       if (!Number.isFinite(parsed.adultCount) || parsed.adultCount < 0) parsed.adultCount = 2;
@@ -353,7 +399,7 @@
 
         const fixedSpan = document.createElement('span');
         fixedSpan.className = 'fixed-text';
-        fixedSpan.innerHTML = '1 cup fruit:';
+        fixedSpan.innerHTML = `${formatQty(TODDLER_LUNCH_FIXED.fruitQty)} ${TODDLER_LUNCH_FIXED.fruitUnit} fruit:`;
         div.appendChild(fixedSpan);
 
         const fruitSelect = document.createElement('select');
@@ -371,7 +417,7 @@
 
         const vegLabel = document.createElement('span');
         vegLabel.className = 'fixed-text';
-        vegLabel.innerHTML = '1/2 cup vegetable:';
+        vegLabel.innerHTML = `${formatQty(TODDLER_LUNCH_FIXED.vegetableQty)} ${TODDLER_LUNCH_FIXED.vegetableUnit} vegetable:`;
         div.appendChild(vegLabel);
 
         const vegSelect = document.createElement('select');
@@ -1202,6 +1248,7 @@
     document.getElementById('usdaApiKeyInput').value = getUsdaApiKey();
     document.getElementById('usdaKeyStatus').textContent = getUsdaApiKey() ? 'A key is currently saved in this browser.' : '';
     document.getElementById('usdaKeyStatus').className = 'off-search-status';
+    renderToddlerOptionLists();
     document.getElementById('settingsModal').style.display = 'flex';
   }
 
@@ -1226,6 +1273,86 @@
     status.className = 'off-search-status';
   }
 
+  // ---------- Settings (toddler lunch fruit/vegetable option lists) ----------
+  // Renders the current fruit/vegetable option lists (with Remove buttons)
+  // and populates the "add a new option" <select>s with every INGREDIENT_DB
+  // entry not already in that list, so every option is guaranteed to
+  // resolve correctly in grocery/nutrition calculations.
+  function renderToddlerOptionLists() {
+    const renderList = (listEl, options) => {
+      listEl.innerHTML = options.map(name => `
+        <li class="option-list-item">
+          <span>${capitalize(name)}</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-remove-option="${name}" ${options.length <= 1 ? 'disabled title="At least one option must remain."' : ''}>Remove</button>
+        </li>
+      `).join('');
+    };
+    renderList(document.getElementById('fruitOptionsList'), TODDLER_FRUIT_OPTIONS);
+    renderList(document.getElementById('vegOptionsList'), TODDLER_VEGETABLE_OPTIONS);
+
+    const populateSelect = (selectEl, excludeList) => {
+      const excluded = new Set(excludeList);
+      const names = Object.keys(INGREDIENT_DB).filter(n => !excluded.has(n)).sort();
+      selectEl.innerHTML = names.map(n => `<option value="${n}">${capitalize(n)}</option>`).join('');
+    };
+    populateSelect(document.getElementById('newFruitOptionSelect'), TODDLER_FRUIT_OPTIONS);
+    populateSelect(document.getElementById('newVegOptionSelect'), TODDLER_VEGETABLE_OPTIONS);
+  }
+
+  // Removing an option that's currently selected for some day (or is the
+  // catalog default) falls back to the first remaining option, so state
+  // never references a now-deleted option.
+  function reassignRemovedToddlerOption(field, defaultField, removedName, remainingOptions) {
+    const fallback = remainingOptions[0];
+    state.week.forEach(day => {
+      if (day[field] === removedName) day[field] = fallback;
+    });
+    if (TODDLER_LUNCH_FIXED[defaultField] === removedName) {
+      TODDLER_LUNCH_FIXED[defaultField] = fallback;
+    }
+    saveState(state);
+  }
+
+  function handleAddToddlerFruitOption() {
+    const value = document.getElementById('newFruitOptionSelect').value;
+    if (!value || TODDLER_FRUIT_OPTIONS.includes(value)) return;
+    TODDLER_FRUIT_OPTIONS.push(value);
+    saveCustomToddlerFruitOptions(TODDLER_FRUIT_OPTIONS.slice());
+    renderToddlerOptionLists();
+    renderAll();
+  }
+
+  function handleRemoveToddlerFruitOption(name) {
+    if (TODDLER_FRUIT_OPTIONS.length <= 1) return;
+    const idx = TODDLER_FRUIT_OPTIONS.indexOf(name);
+    if (idx < 0) return;
+    TODDLER_FRUIT_OPTIONS.splice(idx, 1);
+    reassignRemovedToddlerOption('toddlerFruit', 'defaultFruit', name, TODDLER_FRUIT_OPTIONS);
+    saveCustomToddlerFruitOptions(TODDLER_FRUIT_OPTIONS.slice());
+    renderToddlerOptionLists();
+    renderAll();
+  }
+
+  function handleAddToddlerVegOption() {
+    const value = document.getElementById('newVegOptionSelect').value;
+    if (!value || TODDLER_VEGETABLE_OPTIONS.includes(value)) return;
+    TODDLER_VEGETABLE_OPTIONS.push(value);
+    saveCustomToddlerVegOptions(TODDLER_VEGETABLE_OPTIONS.slice());
+    renderToddlerOptionLists();
+    renderAll();
+  }
+
+  function handleRemoveToddlerVegOption(name) {
+    if (TODDLER_VEGETABLE_OPTIONS.length <= 1) return;
+    const idx = TODDLER_VEGETABLE_OPTIONS.indexOf(name);
+    if (idx < 0) return;
+    TODDLER_VEGETABLE_OPTIONS.splice(idx, 1);
+    reassignRemovedToddlerOption('toddlerVegetable', 'defaultVegetable', name, TODDLER_VEGETABLE_OPTIONS);
+    saveCustomToddlerVegOptions(TODDLER_VEGETABLE_OPTIONS.slice());
+    renderToddlerOptionLists();
+    renderAll();
+  }
+
   function init() {
     document.getElementById('weekGrid').addEventListener('change', handleGridChange);
     document.getElementById('resetBtn').addEventListener('click', handleReset);
@@ -1241,6 +1368,16 @@
     });
     document.getElementById('saveUsdaKeyBtn').addEventListener('click', handleSaveUsdaKey);
     document.getElementById('clearUsdaKeyBtn').addEventListener('click', handleClearUsdaKey);
+    document.getElementById('addFruitOptionBtn').addEventListener('click', handleAddToddlerFruitOption);
+    document.getElementById('addVegOptionBtn').addEventListener('click', handleAddToddlerVegOption);
+    document.getElementById('fruitOptionsList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-remove-option]');
+      if (btn) handleRemoveToddlerFruitOption(btn.dataset.removeOption);
+    });
+    document.getElementById('vegOptionsList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-remove-option]');
+      if (btn) handleRemoveToddlerVegOption(btn.dataset.removeOption);
+    });
     initRecipeBrowser();
     renderAll();
   }

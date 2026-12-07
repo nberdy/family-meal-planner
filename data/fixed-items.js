@@ -4,7 +4,9 @@
  * Breakfast is identical every day and is NOT part of a planner dropdown
  * (its recipe, Granola, still lives in data/recipes.js as a full catalog
  * entry so it's browsable/editable). Toddler lunch's fruit/vegetable
- * portions stay 1 cup / 1/2 cup every day, but both are selectable from
+ * portions default to 1/4 cup every day (quantities fixed per serving, but
+ * the lists of selectable fruit/vegetable options are user-editable via
+ * Settings), but both are selectable from
  * a short list; the toddler lunch "main" IS also selectable (see TODDLER_MAIN_RECIPES in
  * data/recipes.js, defaults to Broccoli Bites). Breakfast is counted in
  * adult macros; toddler lunch is NOT counted in adult macros (per spec).
@@ -20,9 +22,13 @@ const BREAKFAST_FIXED = {
   ]
 };
 
-// Toddler lunch: fruit/vegetable portions stay 1 cup / 1/2 cup every day,
-// NOT counted in adult macros, but both are selectable from a short list
-// (fruit defaults to blueberries, vegetable defaults to green peas).
+// Toddler lunch: fruit/vegetable portions default to 1/4 cup every day
+// (editable via Settings), NOT counted in adult macros, but both are
+// selectable from a short list (fruit defaults to blueberries, vegetable
+// defaults to green peas). Fruit/vegetable OPTION LISTS are also editable
+// by the user (Settings modal) - any custom lists are persisted to
+// localStorage by app.js and merged in at startup; these arrays hold the
+// built-in defaults.
 const TODDLER_VEGETABLE_OPTIONS = ['green peas', 'carrots', 'green beans'];
 const TODDLER_FRUIT_OPTIONS = ['blueberries', 'strawberries', 'banana', 'apple', 'grapes', 'orange', 'mango', 'pineapple'];
 const TODDLER_LUNCH_FIXED = {
@@ -30,12 +36,12 @@ const TODDLER_LUNCH_FIXED = {
   defaultFruit: 'blueberries',
   defaultVegetable: 'green peas',
   items: [
-    // main (1 serving, selectable), fruit (1 cup, selectable), and
-    // vegetable (1/2 cup, selectable) are all added dynamically
+    // main (1 serving, selectable), fruit (1/4 cup, selectable), and
+    // vegetable (1/4 cup, selectable) are all added dynamically
   ],
-  fruitQty: 1,
+  fruitQty: 0.25,
   fruitUnit: 'cup',
-  vegetableQty: 0.5,
+  vegetableQty: 0.25,
   vegetableUnit: 'cup'
 };
 

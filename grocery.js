@@ -24,8 +24,9 @@
  *     naturally accumulates into "make N batches" quantities when a
  *     batch-style recipe is selected on multiple days (see the leftover-
  *     sharing note further down for why this sum is correct).
- *   - Toddler lunch's fixed fruit (1 cup) and vegetable (1/2 cup) portions
- *     scale by toddlerCount (both toddlers eat their own portion each day).
+ *   - Toddler lunch's fixed fruit and vegetable portions (both default to
+ *     1/4 cup, configurable in data/fixed-items.js) scale by toddlerCount
+ *     (both toddlers eat their own portion each day).
  *   - Breakfast (granola + whole milk + blueberries) is an adult-macro item
  *     (see data/fixed-items.js: "Breakfast is counted in adult macros;
  *     toddler lunch is NOT" - toddlers do not have a separate breakfast
@@ -139,7 +140,7 @@ function buildGroceryList(weekPlan, recipesById, options) {
     const fruit = day.toddlerFruit || TODDLER_LUNCH_FIXED.defaultFruit;
     addGrams(gramsByIngredient, fruit, ingredientToGrams(fruit, TODDLER_LUNCH_FIXED.fruitQty, TODDLER_LUNCH_FIXED.fruitUnit) * toddlerCount);
     const veg = day.toddlerVegetable || TODDLER_LUNCH_FIXED.defaultVegetable;
-    addGrams(gramsByIngredient, veg, ingredientToGrams(veg, 0.5, 'cup') * toddlerCount);
+    addGrams(gramsByIngredient, veg, ingredientToGrams(veg, TODDLER_LUNCH_FIXED.vegetableQty, TODDLER_LUNCH_FIXED.vegetableUnit) * toddlerCount);
   });
 
   // Batch items (granola) - only if the user wants a fresh batch this week.
