@@ -70,6 +70,7 @@
   <nav class="view-tabs no-print">
     <button type="button" class="tab-btn active" data-view="planner">Weekly Planner</button>
     <button type="button" class="tab-btn" data-view="recipes">View / Add Recipes</button>
+    <button type="button" class="tab-btn" data-view="ingredients">Manage Ingredients</button>
   </nav>
 
   <main>
@@ -181,57 +182,88 @@
         </form>
       </section>
 
-      <section class="panel" id="addIngredientPanel" style="display:none;">
+    </div>
+
+    <div id="ingredientsView" class="view" style="display:none;">
+      <section class="panel" id="ingredientBrowserPanel">
         <div class="panel-header-row">
-          <h2>Add New Ingredient</h2>
-          <button type="button" id="closeAddIngredientBtn" class="btn btn-secondary">Cancel</button>
+          <h2>Ingredient Database</h2>
+          <button type="button" id="showAddIngredientFromTabBtn" class="btn btn-primary">+ Add New Ingredient</button>
         </div>
         <p class="note">
-          Search USDA FoodData Central to auto-fill nutrition per 100g, or enter it manually below. Calories/protein/carbs/fat
-          are required; micronutrients default to 0 if left blank. New ingredients can be measured in g, kg, oz, or lb
-          within recipes. The USDA lookup requires a free API key — set one in Settings first.
+          Browse, search, edit, or delete any ingredient used throughout the app. Nutrition is always per 100g; recipe
+          nutrition and the grocery list are derived automatically from these values, so editing an ingredient here
+          updates every recipe that uses it.
         </p>
-        <div class="off-search-block">
-          <label class="off-search-label">Search USDA FoodData Central (optional)
-            <div class="off-search-row">
-              <input type="text" id="fdcSearchQuery" placeholder="e.g. avocado raw" />
-              <button type="button" id="fdcSearchBtn" class="btn btn-secondary">Search</button>
-            </div>
-          </label>
-          <div id="fdcSearchStatus" class="off-search-status" aria-live="polite"></div>
-          <ul id="fdcSearchResults" class="off-search-results"></ul>
+        <div class="off-search-row">
+          <input type="text" id="ingredientSearchInput" placeholder="Search ingredients…" />
         </div>
-        <form id="addIngredientForm">
-          <div class="form-grid">
-            <label>Ingredient Name <input type="text" id="ingName" required /></label>
-            <label>Category
-              <select id="ingCategory">
-                <option value="Produce">Produce</option>
-                <option value="Dairy">Dairy</option>
-                <option value="Protein-Legumes">Protein / Legumes</option>
-                <option value="Pantry">Pantry / Dry Goods</option>
-                <option value="Other" selected>Other</option>
-              </select>
-            </label>
-            <label>Calories (kcal) <input type="number" step="0.1" id="ingCalories" required /></label>
-            <label>Protein (g) <input type="number" step="0.1" id="ingProtein" required /></label>
-            <label>Carbs (g) <input type="number" step="0.1" id="ingCarbs" required /></label>
-            <label>Fat (g) <input type="number" step="0.1" id="ingFat" required /></label>
-            <label>Fiber (g) <input type="number" step="0.1" id="ingFiber" value="0" /></label>
-            <label>Calcium (mg) <input type="number" step="0.1" id="ingCalcium" value="0" /></label>
-            <label>Iron (mg) <input type="number" step="0.1" id="ingIron" value="0" /></label>
-            <label>Vitamin D (mcg) <input type="number" step="0.1" id="ingVitaminD" value="0" /></label>
-            <label>Vitamin C (mg) <input type="number" step="0.1" id="ingVitaminC" value="0" /></label>
-            <label>Vitamin A (mcg RAE) <input type="number" step="0.1" id="ingVitaminA" value="0" /></label>
-            <label>Potassium (mg) <input type="number" step="0.1" id="ingPotassium" value="0" /></label>
-            <label>Vitamin B12 (mcg) <input type="number" step="0.1" id="ingVitaminB12" value="0" /></label>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save Ingredient</button>
-          </div>
-        </form>
+        <div class="recipe-browser">
+          <div id="ingredientList" class="recipe-list"></div>
+          <div id="ingredientDetail" class="recipe-detail"><p class="placeholder-text">Select an ingredient on the left to view its details.</p></div>
+        </div>
       </section>
     </div>
+
+    <section class="panel" id="addIngredientPanel" style="display:none;">
+      <div class="panel-header-row">
+        <h2 id="addIngredientPanelTitle">Add New Ingredient</h2>
+        <button type="button" id="closeAddIngredientBtn" class="btn btn-secondary">Cancel</button>
+      </div>
+      <p class="note">
+        Search USDA FoodData Central to auto-fill nutrition per 100g, or enter it manually below. Calories/protein/carbs/fat
+        are required; micronutrients default to 0 if left blank. The USDA lookup requires a free API key — set one in
+        Settings first.
+      </p>
+      <div class="off-search-block">
+        <label class="off-search-label">Search USDA FoodData Central (optional)
+          <div class="off-search-row">
+            <input type="text" id="fdcSearchQuery" placeholder="e.g. avocado raw" />
+            <button type="button" id="fdcSearchBtn" class="btn btn-secondary">Search</button>
+          </div>
+        </label>
+        <div id="fdcSearchStatus" class="off-search-status" aria-live="polite"></div>
+        <ul id="fdcSearchResults" class="off-search-results"></ul>
+      </div>
+      <form id="addIngredientForm">
+        <div class="form-grid">
+          <label>Ingredient Name <input type="text" id="ingName" required /></label>
+          <label>Category
+            <select id="ingCategory">
+              <option value="Produce">Produce</option>
+              <option value="Dairy">Dairy</option>
+              <option value="Protein-Legumes">Protein / Legumes</option>
+              <option value="Pantry">Pantry / Dry Goods</option>
+              <option value="Other" selected>Other</option>
+            </select>
+          </label>
+          <label>Calories (kcal) <input type="number" step="0.1" id="ingCalories" required /></label>
+          <label>Protein (g) <input type="number" step="0.1" id="ingProtein" required /></label>
+          <label>Carbs (g) <input type="number" step="0.1" id="ingCarbs" required /></label>
+          <label>Fat (g) <input type="number" step="0.1" id="ingFat" required /></label>
+          <label>Fiber (g) <input type="number" step="0.1" id="ingFiber" value="0" /></label>
+          <label>Calcium (mg) <input type="number" step="0.1" id="ingCalcium" value="0" /></label>
+          <label>Iron (mg) <input type="number" step="0.1" id="ingIron" value="0" /></label>
+          <label>Vitamin D (mcg) <input type="number" step="0.1" id="ingVitaminD" value="0" /></label>
+          <label>Vitamin C (mg) <input type="number" step="0.1" id="ingVitaminC" value="0" /></label>
+          <label>Vitamin A (mcg RAE) <input type="number" step="0.1" id="ingVitaminA" value="0" /></label>
+          <label>Potassium (mg) <input type="number" step="0.1" id="ingPotassium" value="0" /></label>
+          <label>Vitamin B12 (mcg) <input type="number" step="0.1" id="ingVitaminB12" value="0" /></label>
+        </div>
+        <h3>Unit Conversions <span class="subtitle">(optional — grams per unit; mass units g/oz/lb/kg always work automatically)</span></h3>
+        <div class="form-grid">
+          <label>1 cup = how many grams? <input type="number" step="0.1" min="0" id="ingUnitCup" /></label>
+          <label>1 tbsp = how many grams? <input type="number" step="0.1" min="0" id="ingUnitTbsp" /></label>
+          <label>1 tsp = how many grams? <input type="number" step="0.1" min="0" id="ingUnitTsp" /></label>
+          <label>1 "each" = how many grams? <input type="number" step="0.1" min="0" id="ingUnitEach" /></label>
+        </div>
+        <p class="note">Leave a unit blank if it doesn't apply (e.g. "each" for a liquid like olive oil). Providing a cup
+          value automatically unlocks tbsp/tsp/ml too unless you override them here.</p>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="saveIngredientBtn">Save Ingredient</button>
+        </div>
+      </form>
+    </section>
   </main>
 
   <footer class="app-footer no-print">

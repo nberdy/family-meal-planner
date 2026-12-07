@@ -9,6 +9,7 @@
   const CUSTOM_RECIPES_KEY = 'familyMealPlanner.customRecipes.v1';
   const RECIPE_OVERRIDES_KEY = 'familyMealPlanner.recipeOverrides.v1';
   const DELETED_RECIPES_KEY = 'familyMealPlanner.deletedRecipes.v1';
+  const DELETED_INGREDIENTS_KEY = 'familyMealPlanner.deletedIngredients.v1';
   const TODDLER_FRUIT_OPTIONS_KEY = 'familyMealPlanner.toddlerFruitOptions.v1';
   const TODDLER_VEG_OPTIONS_KEY = 'familyMealPlanner.toddlerVegOptions.v1';
 
@@ -68,6 +69,17 @@
   function saveDeletedRecipeIds(arr) {
     localStorage.setItem(DELETED_RECIPES_KEY, JSON.stringify(arr));
   }
+  // Ingredients (built-in OR custom) the user has deleted via the
+  // Ingredients tab. Persisted so a deleted built-in ingredient stays
+  // removed from INGREDIENT_DB across reloads, since data/ingredients.js
+  // itself is never modified.
+  function loadDeletedIngredientNames() {
+    try { return JSON.parse(localStorage.getItem(DELETED_INGREDIENTS_KEY)) || []; }
+    catch (e) { console.warn('Failed to load deleted ingredient names.', e); return []; }
+  }
+  function saveDeletedIngredientNames(arr) {
+    localStorage.setItem(DELETED_INGREDIENTS_KEY, JSON.stringify(arr));
+  }
   // Toddler lunch fruit/vegetable OPTION LISTS the user has customized
   // (added/removed entries via Settings). If no customization has been
   // saved yet, null is returned and the built-in defaults in
@@ -99,6 +111,9 @@
     Object.keys(customIngredients).forEach(name => {
       INGREDIENT_DB[name] = customIngredients[name];
     });
+    // Ingredients the user deleted via the Ingredients tab stay removed even
+    // though data/ingredients.js recreates them fresh on every page load.
+    loadDeletedIngredientNames().forEach(name => { delete INGREDIENT_DB[name]; });
 
     const deletedIds = new Set(loadDeletedRecipeIds());
 
@@ -825,17 +840,77 @@
     document.getElementById('addRecipePanel').style.display = 'none';
     editingRecipeId = null;
   }
-  function showAddIngredientPanel() {
-    document.getElementById('addIngredientPanel').style.display = '';
+  let editingIngredientName = null;
+
+  // Opens the shared Add/Edit Ingredient panel. Pass an existing ingredient
+  // name to pre-fill the form in edit mode (name becomes read-only, since
+  // renaming would orphan every recipe/fixed-item reference to the old
+  // name); omit it to open in "add new ingredient" mode.
+  function openAddIngredientPanel(existingName) {
+    editingIngredientName = existingName || null;
+    document.getElementById('addIngredientForm').reset();
     document.getElementById('fdcSearchQuery').value = '';
     document.getElementById('fdcSearchStatus').textContent = '';
     document.getElementById('fdcSearchStatus').className = 'off-search-status';
     document.getElementById('fdcSearchResults').innerHTML = '';
     fdcResults = [];
+
+    const nameInput = document.getElementById('ingName');
+    const title = document.getElementById('addIngredientPanelTitle');
+    const saveBtn = document.getElementById('saveIngredientBtn');
+
+    if (editingIngredientName) {
+      const entry = INGREDIENT_DB[editingIngredientName] || { per100g: {}, units: {} };
+      title.textContent = `Edit Ingredient: ${capitalize(editingIngredientName)}`;
+      saveBtn.textContent = 'Save Changes';
+      nameInput.value = editingIngredientName;
+      nameInput.readOnly = true;
+      document.getElementById('ingCategory').value = entry.category || 'Other';
+      const fieldMap = {
+        ingCalories: 'calories', ingProtein: 'protein', ingCarbs: 'carbs', ingFat: 'fat',
+        ingFiber: 'fiber', ingCalcium: 'calcium', ingIron: 'iron', ingVitaminD: 'vitaminD',
+        ingVitaminC: 'vitaminC', ingVitaminA: 'vitaminA', ingPotassium: 'potassium', ingVitaminB12: 'vitaminB12'
+      };
+      Object.keys(fieldMap).forEach(fid => {
+        document.getElementById(fid).value = entry.per100g[fieldMap[fid]] || 0;
+      });
+      const units = entry.units || {};
+      document.getElementById('ingUnitCup').value = units.cup !== undefined ? units.cup : '';
+      document.getElementById('ingUnitTbsp').value = units.tbsp !== undefined ? units.tbsp : '';
+      document.getElementById('ingUnitTsp').value = units.tsp !== undefined ? units.tsp : '';
+      document.getElementById('ingUnitEach').value = units.each !== undefined ? units.each : '';
+    } else {
+      title.textContent = 'Add New Ingredient';
+      saveBtn.textContent = 'Save Ingredient';
+      nameInput.readOnly = false;
+    }
+
+    showAddIngredientPanel();
+  }
+
+  function showAddIngredientPanel() {
+    document.getElementById('addIngredientPanel').style.display = '';
     document.getElementById('addIngredientPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function hideAddIngredientPanel() {
     document.getElementById('addIngredientPanel').style.display = 'none';
+    editingIngredientName = null;
+    document.getElementById('ingName').readOnly = false;
+  }
+
+  // Reads the 4 optional per-ingredient unit-conversion fields (cup/tbsp/
+  // tsp/each — mass units g/oz/lb/kg are universal and never need a
+  // per-ingredient value). Blank fields are omitted entirely.
+  function readIngredientUnitFields() {
+    const fieldMap = { ingUnitCup: 'cup', ingUnitTbsp: 'tbsp', ingUnitTsp: 'tsp', ingUnitEach: 'each' };
+    const units = {};
+    Object.keys(fieldMap).forEach(fieldId => {
+      const raw = document.getElementById(fieldId).value;
+      if (raw === '') return;
+      const v = Number(raw);
+      if (!isNaN(v) && v > 0) units[fieldMap[fieldId]] = v;
+    });
+    return units;
   }
 
   // Reads and validates the shared recipe form fields. Returns the parsed
@@ -1066,34 +1141,64 @@
 
   function handleAddIngredientSubmit(e) {
     e.preventDefault();
-    const name = document.getElementById('ingName').value.trim().toLowerCase();
-    if (!name) { alert('Please enter an ingredient name.'); return; }
-    if (INGREDIENT_DB[name]) {
-      alert('An ingredient with this name already exists. Please choose a different name or use the existing ingredient.');
-      return;
-    }
     const num = id => { const v = document.getElementById(id).value; return v === '' ? 0 : Number(v); };
     const calories = num('ingCalories'), protein = num('ingProtein'), carbs = num('ingCarbs'), fat = num('ingFat');
     if ([calories, protein, carbs, fat].some(v => isNaN(v))) {
       alert('Please enter valid numbers for calories/protein/carbs/fat.');
       return;
     }
-
-    const entry = {
-      category: document.getElementById('ingCategory').value || 'Other',
-      per100g: {
-        calories, protein, carbs, fat,
-        fiber: num('ingFiber'), calcium: num('ingCalcium'), iron: num('ingIron'),
-        vitaminD: num('ingVitaminD'), vitaminC: num('ingVitaminC'), vitaminA: num('ingVitaminA'),
-        potassium: num('ingPotassium'), vitaminB12: num('ingVitaminB12')
-      },
-      units: {}
+    const per100g = {
+      calories, protein, carbs, fat,
+      fiber: num('ingFiber'), calcium: num('ingCalcium'), iron: num('ingIron'),
+      vitaminD: num('ingVitaminD'), vitaminC: num('ingVitaminC'), vitaminA: num('ingVitaminA'),
+      potassium: num('ingPotassium'), vitaminB12: num('ingVitaminB12')
     };
+    const unitFields = readIngredientUnitFields();
+
+    if (editingIngredientName) {
+      // Editing (built-in or custom): preserve any other unit keys the
+      // entry already declared (e.g. clove/stick/slice) that aren't covered
+      // by the 4 managed fields on this form.
+      const name = editingIngredientName;
+      const existing = INGREDIENT_DB[name] || {};
+      const mergedUnits = { ...(existing.units || {}) };
+      delete mergedUnits.cup; delete mergedUnits.tbsp; delete mergedUnits.tsp; delete mergedUnits.each;
+      Object.assign(mergedUnits, unitFields);
+
+      const entry = { category: document.getElementById('ingCategory').value || 'Other', per100g, units: mergedUnits };
+      INGREDIENT_DB[name] = entry;
+      const customIngredients = loadCustomIngredients();
+      customIngredients[name] = entry;
+      saveCustomIngredients(customIngredients);
+
+      hideAddIngredientPanel();
+      renderIngredientList();
+      renderWeekGrid();
+      renderMicronutrients();
+      renderGroceryList();
+      if (selectedRecipeId) renderRecipeDetail(selectedRecipeId);
+      return;
+    }
+
+    const name = document.getElementById('ingName').value.trim().toLowerCase();
+    if (!name) { alert('Please enter an ingredient name.'); return; }
+    if (INGREDIENT_DB[name]) {
+      alert('An ingredient with this name already exists. Please choose a different name or use the existing ingredient.');
+      return;
+    }
+
+    const entry = { category: document.getElementById('ingCategory').value || 'Other', per100g, units: unitFields };
 
     INGREDIENT_DB[name] = entry;
     const customIngredients = loadCustomIngredients();
     customIngredients[name] = entry;
     saveCustomIngredients(customIngredients);
+
+    // If this exact name was previously deleted, re-adding it un-deletes it.
+    const deletedNames = loadDeletedIngredientNames();
+    if (deletedNames.includes(name)) {
+      saveDeletedIngredientNames(deletedNames.filter(n => n !== name));
+    }
 
     document.getElementById('addIngredientForm').reset();
     hideAddIngredientPanel();
@@ -1104,7 +1209,132 @@
       opt.textContent = capitalize(name);
       sel.appendChild(opt);
     });
-    document.getElementById('recipeIngredientRows').appendChild(createIngredientRow({ name, unit: 'g' }));
+    // Only auto-append a new ingredient row to the recipe form if it's the
+    // one that triggered this (i.e. it's currently open) — the standalone
+    // Ingredients-tab "Add New Ingredient" flow shouldn't touch it.
+    if (document.getElementById('addRecipePanel').style.display !== 'none') {
+      document.getElementById('recipeIngredientRows').appendChild(createIngredientRow({ name, unit: 'g' }));
+    }
+    renderIngredientList();
+  }
+
+  // ---------- Ingredients tab: browse / edit / delete ----------
+
+  let selectedIngredientName = null;
+  let ingredientSearchQuery = '';
+
+  // Finds every place `name` is actually used, for the delete-warning: every
+  // recipe (built-in or custom) whose ingredients[] references it, plus the
+  // two fixed-item surfaces in data/fixed-items.js that reference ingredient
+  // names directly rather than through a recipe's ingredients[] array.
+  function ingredientUsageLabels(name) {
+    const labels = Object.values(RECIPES_BY_ID)
+      .filter(r => r.ingredients.some(ing => ing.name === name))
+      .map(r => r.name);
+    if (BREAKFAST_FIXED.items.some(it => it.name === name)) labels.push('Breakfast (fixed daily item)');
+    if (TODDLER_FRUIT_OPTIONS.includes(name)) labels.push('Toddler Lunch fruit option');
+    if (TODDLER_VEGETABLE_OPTIONS.includes(name)) labels.push('Toddler Lunch vegetable option');
+    return labels;
+  }
+
+  function renderIngredientList() {
+    const container = document.getElementById('ingredientList');
+    const query = ingredientSearchQuery.trim().toLowerCase();
+    const names = Object.keys(INGREDIENT_DB)
+      .filter(n => !query || n.includes(query))
+      .sort((a, b) => a.localeCompare(b));
+
+    container.innerHTML = names.map(n => `
+      <button type="button" class="recipe-list-item${n === selectedIngredientName ? ' active' : ''}" data-ingredient-name="${n}">
+        <span class="recipe-list-name">${capitalize(n)}</span>
+        <span class="recipe-list-meta">${INGREDIENT_DB[n].category || 'Other'} &middot; ${fmt(INGREDIENT_DB[n].per100g.calories)} kcal/100g</span>
+      </button>
+    `).join('') || '<p class="placeholder-text">No ingredients match this search.</p>';
+
+    if (selectedIngredientName && !INGREDIENT_DB[selectedIngredientName]) selectedIngredientName = null;
+    renderIngredientDetail(selectedIngredientName);
+  }
+
+  function renderIngredientDetail(name) {
+    const container = document.getElementById('ingredientDetail');
+    const entry = name ? INGREDIENT_DB[name] : null;
+    if (!entry) {
+      container.innerHTML = '<p class="placeholder-text">Select an ingredient on the left to view its details.</p>';
+      return;
+    }
+    const p = entry.per100g;
+    const usages = ingredientUsageLabels(name);
+    const unitList = COMMON_UNITS.map(u => {
+      const g = resolveUnitGrams(entry, u);
+      return `<li>${u}: ${g !== undefined ? `${formatQty(round1(g))}g` : '<em>not set for this ingredient</em>'}</li>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="recipe-detail-header">
+        <h3>${capitalize(name)}</h3>
+        <div class="recipe-detail-meta">${entry.category || 'Other'} &middot; values per 100g</div>
+      </div>
+      <div class="recipe-nutrition-grid">
+        <div><strong>${fmt(p.calories)}</strong><span>kcal</span></div>
+        <div><strong>${fmt(p.protein, 1)}g</strong><span>protein</span></div>
+        <div><strong>${fmt(p.carbs, 1)}g</strong><span>carbs</span></div>
+        <div><strong>${fmt(p.fat, 1)}g</strong><span>fat</span></div>
+        <div><strong>${fmt(p.fiber, 1)}g</strong><span>fiber</span></div>
+      </div>
+      <h4>Micronutrients (per 100g)</h4>
+      <ul class="recipe-ingredient-list">
+        <li>Calcium: ${fmt(p.calcium, 1)}mg</li>
+        <li>Iron: ${fmt(p.iron, 1)}mg</li>
+        <li>Vitamin D: ${fmt(p.vitaminD, 1)}mcg</li>
+        <li>Vitamin C: ${fmt(p.vitaminC, 1)}mg</li>
+        <li>Vitamin A: ${fmt(p.vitaminA, 1)}mcg RAE</li>
+        <li>Potassium: ${fmt(p.potassium, 1)}mg</li>
+        <li>Vitamin B12: ${fmt(p.vitaminB12, 1)}mcg</li>
+      </ul>
+      <h4>Unit Conversions</h4>
+      <ul class="recipe-ingredient-list">${unitList}</ul>
+      <h4>Used By</h4>
+      ${usages.length
+        ? `<ul class="recipe-ingredient-list">${usages.map(u => `<li>${u}</li>`).join('')}</ul>`
+        : '<p class="note">Not currently used by any recipe or fixed item.</p>'}
+      <div class="recipe-detail-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="editIngredientBtn" data-ingredient-name="${name}">Edit this ingredient</button>
+        <button type="button" class="btn btn-danger btn-sm" id="deleteIngredientBtn" data-ingredient-name="${name}">Delete this ingredient</button>
+      </div>
+      <p class="note">Nutrition values are reasonable estimates (USDA-style), not lab-exact.</p>
+    `;
+  }
+
+  function deleteIngredient(name) {
+    const usages = ingredientUsageLabels(name);
+    const message = usages.length
+      ? `"${capitalize(name)}" is used by: ${usages.join(', ')}. Deleting it will break nutrition calculations and grocery list quantities for those items. Delete anyway?`
+      : `Delete "${capitalize(name)}"? This cannot be undone.`;
+    if (!confirm(message)) return;
+
+    delete INGREDIENT_DB[name];
+    const customIngredients = loadCustomIngredients();
+    if (customIngredients[name]) {
+      delete customIngredients[name];
+      saveCustomIngredients(customIngredients);
+    }
+    const deletedNames = loadDeletedIngredientNames();
+    if (!deletedNames.includes(name)) {
+      deletedNames.push(name);
+      saveDeletedIngredientNames(deletedNames);
+    }
+
+    document.querySelectorAll('.ingredient-name-select').forEach(sel => {
+      const opt = Array.from(sel.options).find(o => o.value === name);
+      if (opt) opt.remove();
+    });
+
+    selectedIngredientName = null;
+    renderIngredientList();
+    renderWeekGrid();
+    renderMicronutrients();
+    renderGroceryList();
+    if (selectedRecipeId) renderRecipeDetail(selectedRecipeId);
   }
 
   // ---------- Event handling ----------
@@ -1187,7 +1417,9 @@
         const view = btn.dataset.view;
         document.getElementById('plannerView').style.display = view === 'planner' ? '' : 'none';
         document.getElementById('recipesView').style.display = view === 'recipes' ? '' : 'none';
+        document.getElementById('ingredientsView').style.display = view === 'ingredients' ? '' : 'none';
         if (view === 'recipes') renderRecipeList();
+        if (view === 'ingredients') renderIngredientList();
       });
     });
 
@@ -1222,7 +1454,7 @@
 
     document.getElementById('showAddRecipeBtn').addEventListener('click', openAddRecipePanel);
     document.getElementById('closeAddRecipeBtn').addEventListener('click', hideAddRecipePanel);
-    document.getElementById('addNewIngredientBtn').addEventListener('click', showAddIngredientPanel);
+    document.getElementById('addNewIngredientBtn').addEventListener('click', () => openAddIngredientPanel());
     document.getElementById('closeAddIngredientBtn').addEventListener('click', hideAddIngredientPanel);
     document.getElementById('addIngredientRowBtn').addEventListener('click', () => {
       document.getElementById('recipeIngredientRows').appendChild(createIngredientRow());
@@ -1238,6 +1470,26 @@
       if (!item) return;
       const food = fdcResults[Number(item.dataset.fdcIndex)];
       if (food) fillIngredientFormFromFdcFood(food);
+    });
+
+    document.getElementById('showAddIngredientFromTabBtn').addEventListener('click', () => openAddIngredientPanel());
+    document.getElementById('ingredientSearchInput').addEventListener('input', e => {
+      ingredientSearchQuery = e.target.value;
+      renderIngredientList();
+    });
+    document.getElementById('ingredientList').addEventListener('click', e => {
+      const item = e.target.closest('.recipe-list-item');
+      if (!item) return;
+      selectedIngredientName = item.dataset.ingredientName;
+      renderIngredientList();
+    });
+    document.getElementById('ingredientDetail').addEventListener('click', e => {
+      if (e.target && e.target.id === 'deleteIngredientBtn') {
+        deleteIngredient(e.target.dataset.ingredientName);
+      }
+      if (e.target && e.target.id === 'editIngredientBtn') {
+        openAddIngredientPanel(e.target.dataset.ingredientName);
+      }
     });
   }
 
