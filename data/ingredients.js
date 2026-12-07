@@ -439,6 +439,24 @@ const INGREDIENT_DB = {
     category: 'Pantry',
     per100g: { calories: 275, protein: 9.1, carbs: 55.7, fat: 1.2, fiber: 2.2, calcium: 52, iron: 2.4, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 146, vitaminB12: 0 },
     units: { each: 60, g: 1 }
+  },
+  // Added for "Vegetarian Skillet Chili" (NYT Cooking import). No USDA FDC
+  // API key was available in this chat session, so these use standard
+  // USDA-style approximate values as the documented manual fallback.
+  'dried oregano': {
+    category: 'Pantry',
+    per100g: { calories: 265, protein: 9, carbs: 68.9, fat: 4.3, fiber: 42.5, calcium: 1597, iron: 36.8, vitaminD: 0, vitaminC: 2.3, vitaminA: 0, potassium: 1260, vitaminB12: 0 },
+    units: { tbsp: 3, tsp: 1, g: 1 }
+  },
+  sugar: {
+    category: 'Pantry',
+    per100g: { calories: 387, protein: 0, carbs: 100, fat: 0, fiber: 0, calcium: 1, iron: 0.1, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 2, vitaminB12: 0 },
+    units: { cup: 200, tbsp: 12.5, tsp: 4.2, g: 1 }
+  },
+  salt: {
+    category: 'Pantry',
+    per100g: { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, calcium: 0, iron: 0, vitaminD: 0, vitaminC: 0, vitaminA: 0, potassium: 0, vitaminB12: 0 },
+    units: { tsp: 6, tbsp: 18, g: 1 }
   }
 };
 

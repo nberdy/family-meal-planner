@@ -162,3 +162,53 @@ unless the user specifically frames it as lunch-only.
    matching existing formatting/ingredient-name conventions in the file.
 7. Commit with a descriptive message (e.g. `Add recipe: <name>`) and push to
    `main` — unless the user says otherwise.
+
+## 6. NYT Cooking import
+
+When the user pastes a `cooking.nytimes.com` URL (or a `nyti.ms` short link
+that redirects there) instead of raw recipe text, use this chat session's
+fetch capability to retrieve and parse the page, then follow the same
+workflow as §5:
+
+1. **Fetch the URL.** This only works via a chat/agent session with fetch
+   capability — it is NOT a feature of the deployed static app itself (no
+   backend, and NYT Cooking blocks client-side cross-origin fetches / has a
+   login wall).
+2. **Extract**:
+   - Recipe name → `name`.
+   - `Yield: N servings` line → `servings`. If the yield is ambiguous or not
+     a plain serving count (e.g. "makes a big batch"), this is still the
+     hard-required `servings` field — stop and ask the user to confirm/clarify
+     per §3, don't guess.
+   - Ingredients list → flatten any labeled sub-groups (e.g. "FOR THE PICKLED
+     ONIONS" / "FOR THE CHILI") into one single `ingredients` array; the
+     sub-group headers themselves aren't part of the schema.
+   - Numbered "Preparation" steps → `instructions`.
+   - Only a single "Total Time" is usually given (no separate prep/cook
+     split). Split it into `prepMin`/`cookMin` using judgment based on the
+     instructions (e.g. active chopping/assembly vs. simmer/bake time) and
+     document the split as a comment above the recipe — as long as
+     `prepMin + cookMin` still satisfies the dinner <60-min rule, the exact
+     split is a reasonable judgment call.
+3. **Parse free-text ingredient quantities** (e.g. "2 (15-ounce) cans beans,
+   drained", "1 large onion, chopped", "large pinch of kosher salt") into
+   `{name, qty, unit}` using judgment calls consistent with how prior
+   imports handled this (e.g. "2 cans black beans" → `3 cup` in Black Bean
+   Tacos; "15-ounce can" → `oz` qty using the generic oz→gram fallback works
+   well for canned goods). Document each non-obvious conversion as an inline
+   comment next to that ingredient line.
+4. **Resolve every ingredient per §2** (reuse existing `data/ingredients.js`
+   entries for the same/equivalent food first — e.g. "red onion" ~ `onion`,
+   "diced tomatoes" ~ `tomato` — then USDA FDC lookup for anything missing,
+   asking the user for their FDC API key in-session if not already available
+   this conversation; never persist it to a committed file).
+5. **Apply the same hard constraints from §3** before adding (lacto-vegetarian
+   for lunch/dinner, dinner 4-6 servings/<60 min total, snack 100-250 kcal
+   computed from ingredients) — stop and ask the user how to proceed if a
+   fetched recipe doesn't meet them, same as any other pasted recipe.
+6. **Always ignore NYT's own embedded nutrition estimate** ("Nutritional
+   analysis per serving", powered by Edamam) if present on the page. Per the
+   existing rule, nutrition is always computed from this app's own
+   ingredient-derived engine (`nutrition.js` + `data/ingredients.js`), never
+   taken from a third-party source's estimate.
+7. Commit and push per §5's steps 6-7.

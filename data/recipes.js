@@ -361,6 +361,49 @@ const DINNER_RECIPES = [
       'Warm tortillas.',
       'Assemble tacos with beans, cheese, tomatoes, avocado, cilantro, and sour cream.'
     ]
+  },
+  {
+    // Imported from NYT Cooking: https://cooking.nytimes.com/recipes/1017704-vegetarian-skillet-chili
+    // (Melissa Clark, "Vegetarian Skillet Chili"). Yield "4 servings" -> servings.
+    // Total Time was listed as a single "30 minutes" figure (no separate
+    // prep/cook split given) - split as prepMin 10 / cookMin 20 (chopping
+    // onion/garlic/lime ~10 min; saute+simmer steps in the instructions sum
+    // to ~26-29 min), a documented judgment call that still satisfies the
+    // dinner <60-min-total constraint either way.
+    id: 'vegetarian-skillet-chili',
+    name: 'Vegetarian Skillet Chili',
+    mealType: 'dinner',
+    servings: 4,
+    prepMin: 10,
+    cookMin: 20,
+    lactoVegetarian: true,
+    ingredients: [
+      // Pickled onions
+      { name: 'lime juice', qty: 2, unit: 'tbsp' }, // "1 lime" juiced -> ~2 tbsp juice (judgment call)
+      { name: 'onion', qty: 1, unit: 'each' }, // "1 red onion or shallot, thinly sliced" - reused existing 'onion' entry (no dedicated red-onion DB entry; nutritionally near-identical)
+      { name: 'salt', qty: 0.125, unit: 'tsp' }, // "large pinch of kosher salt" ~ 1/8 tsp
+      { name: 'sugar', qty: 0.0625, unit: 'tsp' }, // "small pinch of granulated sugar" ~ 1/16 tsp
+      // Chili
+      { name: 'olive oil', qty: 1, unit: 'tbsp' }, // "Olive or grapeseed oil" - no amount given, typical saute amount
+      { name: 'onion', qty: 1, unit: 'each' }, // "1 large onion, chopped"
+      { name: 'garlic', qty: 3, unit: 'clove' },
+      { name: 'chili powder', qty: 1, unit: 'tsp' }, // "chile powder"
+      { name: 'dried oregano', qty: 1, unit: 'tsp' },
+      { name: 'black beans', qty: 30, unit: 'oz' }, // "2 (15-ounce) cans beans, drained"
+      { name: 'tomato', qty: 15, unit: 'oz' }, // "1 (15-ounce) can diced tomatoes with their juices"
+      { name: 'salt', qty: 0.375, unit: 'tsp' }, // "a few large pinches of salt" ~ 3 large pinches
+      // Optional garnishes (included so the grocery list covers them; NYT lists these as optional)
+      { name: 'cilantro', qty: 2, unit: 'tbsp' },
+      { name: 'avocado', qty: 1, unit: 'each' },
+      { name: 'sour cream', qty: 4, unit: 'tbsp' }
+    ],
+    instructions: [
+      'Make the pickled onions: squeeze lime juice into a bowl, add sliced onion, salt and sugar; let rest while you make the chili.',
+      'Heat oil in a large skillet over medium-high. Add chopped onion and saute until softened, 5 to 7 minutes.',
+      'Add garlic, chile powder and oregano; saute until fragrant, 1 to 2 minutes.',
+      'Add beans, tomatoes and a few large pinches of salt; simmer until the tomatoes break down, about 20 minutes.',
+      'Taste and add more salt, chile powder, and/or oregano to taste. Serve with the pickled onions and desired garnishes (cilantro, avocado, sour cream).'
+    ]
   }
 ];
 
