@@ -148,11 +148,28 @@ main {
 
 .week-grid {
   display: grid;
-  grid-template-columns: 140px repeat(7, minmax(180px, 1fr));
-  gap: 8px;
-  overflow-x: auto;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
   margin-bottom: 1.75rem;
-  padding-bottom: 0.25rem;
+}
+
+.day-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 0.7fr) minmax(0, 1.3fr);
+  gap: 0.5rem;
+  align-items: start;
 }
 
 .grid-cell {
@@ -162,6 +179,7 @@ main {
   padding: 0.55rem 0.65rem;
   font-size: 0.85rem;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
 .grid-cell.row-label {
@@ -306,14 +324,14 @@ table.nutrient-table th { color: var(--color-muted); font-weight: 600; font-size
 }
 
 @media (max-width: 900px) {
-  .week-grid { grid-template-columns: 110px repeat(7, 220px); }
+  .week-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 }
 
 /* iPhone-sized viewports: stack the header, allow it to wrap, and make
-   touch targets (buttons, selects, number inputs) a bit larger/scrollable
-   rather than squeezed. The week grid already scrolls horizontally via
-   `overflow-x: auto` above, which is the simplest usable layout on a
-   narrow phone screen (no full redesign needed). */
+   touch targets (buttons, selects, number inputs) a bit larger. The week
+   grid itself (`.week-grid` / `.day-card`) already wraps to a single
+   column of full-width day cards via CSS grid auto-fit, so no horizontal
+   scrolling is ever needed on narrow screens. */
 @media (max-width: 480px) {
   .app-header {
     flex-direction: column;
@@ -331,6 +349,8 @@ table.nutrient-table th { color: var(--color-muted); font-weight: 600; font-size
   .household-size-row { margin: 0.75rem 1rem; flex-wrap: wrap; gap: 0.75rem; }
   .btn { padding: 0.6rem 1rem; font-size: 0.85rem; }
   select, input[type="number"] { min-height: 2.2rem; }
+  .week-grid { grid-template-columns: 1fr; }
+  .day-row { grid-template-columns: minmax(64px, 0.8fr) minmax(0, 1.2fr); }
 }
 
 /* ---------- Recipe browser / add recipe / add ingredient ---------- */

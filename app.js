@@ -300,140 +300,149 @@
     return 'progress-bad';
   }
 
+  // The weekly planner renders one card per day (rather than one flat row
+  // per meal slot spanning all 7 days) so the layout can wrap to multiple
+  // columns on wide screens and stack to a single column on narrow/mobile
+  // screens without ever needing horizontal scrolling.
   function renderWeekGrid() {
     const grid = document.getElementById('weekGrid');
     grid.innerHTML = '';
 
-    const addCell = (html, extraClass) => {
-      const div = document.createElement('div');
-      div.className = 'grid-cell' + (extraClass ? ' ' + extraClass : '');
-      div.innerHTML = html;
-      grid.appendChild(div);
-    };
-
-    // Header row.
-    addCell('', 'row-label');
-    DAYS.forEach(day => {
-      addCell(day, 'day-header');
-    });
-
-    // Breakfast row (fixed).
-    addCell('Breakfast', 'row-label');
-    DAYS.forEach(() => {
-      addCell('<span class="fixed-text">1 serving granola<br>1 cup whole milk<br>1/4 cup blueberries</span>');
-    });
-
-    // Toddler lunch row (selectable main + selectable fruit + vegetable).
-    addCell('Toddler Lunch', 'row-label');
     DAYS.forEach((day, i) => {
-      const div = document.createElement('div');
-      div.className = 'grid-cell';
+      const card = document.createElement('div');
+      card.className = 'day-card';
 
-      const mainSelect = document.createElement('select');
-      mainSelect.className = 'meal-select toddler-main-select';
-      mainSelect.dataset.day = i;
-      mainSelect.dataset.slot = 'toddlerMainId';
-      TODDLER_MAIN_RECIPES.forEach(r => {
-        const opt = document.createElement('option');
-        opt.value = r.id;
-        opt.textContent = r.name;
-        if (state.week[i].toddlerMainId === r.id) opt.selected = true;
-        mainSelect.appendChild(opt);
+      const header = document.createElement('div');
+      header.className = 'day-header';
+      header.textContent = day;
+      card.appendChild(header);
+
+      const addRow = (label, build, extraClass) => {
+        const row = document.createElement('div');
+        row.className = 'day-row';
+        const labelDiv = document.createElement('div');
+        labelDiv.className = 'grid-cell row-label';
+        labelDiv.textContent = label;
+        row.appendChild(labelDiv);
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'grid-cell' + (extraClass ? ' ' + extraClass : '');
+        build(contentDiv, i);
+        row.appendChild(contentDiv);
+        card.appendChild(row);
+      };
+
+      // Breakfast row (fixed).
+      addRow('Breakfast', div => {
+        div.innerHTML = '<span class="fixed-text">1 serving granola<br>1 cup whole milk<br>1/4 cup blueberries</span>';
       });
-      div.appendChild(mainSelect);
 
-      const fixedSpan = document.createElement('span');
-      fixedSpan.className = 'fixed-text';
-      fixedSpan.innerHTML = '1 cup fruit:';
-      div.appendChild(fixedSpan);
+      // Toddler lunch row (selectable main + selectable fruit + vegetable).
+      addRow('Toddler Lunch', (div, dayIdx) => {
+        const mainSelect = document.createElement('select');
+        mainSelect.className = 'meal-select toddler-main-select';
+        mainSelect.dataset.day = dayIdx;
+        mainSelect.dataset.slot = 'toddlerMainId';
+        TODDLER_MAIN_RECIPES.forEach(r => {
+          const opt = document.createElement('option');
+          opt.value = r.id;
+          opt.textContent = r.name;
+          if (state.week[dayIdx].toddlerMainId === r.id) opt.selected = true;
+          mainSelect.appendChild(opt);
+        });
+        div.appendChild(mainSelect);
 
-      const fruitSelect = document.createElement('select');
-      fruitSelect.className = 'toddler-fruit-select';
-      fruitSelect.dataset.day = i;
-      fruitSelect.dataset.slot = 'toddlerFruit';
-      TODDLER_FRUIT_OPTIONS.forEach(f => {
-        const opt = document.createElement('option');
-        opt.value = f;
-        opt.textContent = capitalize(f);
-        if (state.week[i].toddlerFruit === f) opt.selected = true;
-        fruitSelect.appendChild(opt);
+        const fixedSpan = document.createElement('span');
+        fixedSpan.className = 'fixed-text';
+        fixedSpan.innerHTML = '1 cup fruit:';
+        div.appendChild(fixedSpan);
+
+        const fruitSelect = document.createElement('select');
+        fruitSelect.className = 'toddler-fruit-select';
+        fruitSelect.dataset.day = dayIdx;
+        fruitSelect.dataset.slot = 'toddlerFruit';
+        TODDLER_FRUIT_OPTIONS.forEach(f => {
+          const opt = document.createElement('option');
+          opt.value = f;
+          opt.textContent = capitalize(f);
+          if (state.week[dayIdx].toddlerFruit === f) opt.selected = true;
+          fruitSelect.appendChild(opt);
+        });
+        div.appendChild(fruitSelect);
+
+        const vegLabel = document.createElement('span');
+        vegLabel.className = 'fixed-text';
+        vegLabel.innerHTML = '1/2 cup vegetable:';
+        div.appendChild(vegLabel);
+
+        const vegSelect = document.createElement('select');
+        vegSelect.className = 'toddler-veg-select';
+        vegSelect.dataset.day = dayIdx;
+        vegSelect.dataset.slot = 'toddlerVegetable';
+        TODDLER_VEGETABLE_OPTIONS.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = capitalize(v);
+          if (state.week[dayIdx].toddlerVegetable === v) opt.selected = true;
+          vegSelect.appendChild(opt);
+        });
+        div.appendChild(vegSelect);
       });
-      div.appendChild(fruitSelect);
 
-      const vegLabel = document.createElement('span');
-      vegLabel.className = 'fixed-text';
-      vegLabel.innerHTML = '1/2 cup vegetable:';
-      div.appendChild(vegLabel);
+      // Adult lunch row.
+      addSelectRow(card, i, 'Adult Lunch', 'lunchId', MAIN_DISH_RECIPES);
+      // Snack 1 row.
+      addSelectRow(card, i, 'Snack 1', 'snack1Id', SNACK_RECIPES);
+      // Snack 2 row.
+      addSelectRow(card, i, 'Snack 2', 'snack2Id', SNACK_RECIPES);
+      // Dinner row (selectable every day).
+      addSelectRow(card, i, 'Dinner', 'dinnerId', MAIN_DISH_RECIPES);
+      // Dinner side row (optional, defaults to "None" every day).
+      addSelectRow(card, i, 'Dinner Side', 'dinnerSideId', DINNER_SIDE_RECIPES, { allowNone: true });
 
-      const vegSelect = document.createElement('select');
-      vegSelect.className = 'toddler-veg-select';
-      vegSelect.dataset.day = i;
-      vegSelect.dataset.slot = 'toddlerVegetable';
-      TODDLER_VEGETABLE_OPTIONS.forEach(v => {
-        const opt = document.createElement('option');
-        opt.value = v;
-        opt.textContent = capitalize(v);
-        if (state.week[i].toddlerVegetable === v) opt.selected = true;
-        vegSelect.appendChild(opt);
-      });
-      div.appendChild(vegSelect);
-      grid.appendChild(div);
-    });
+      // Adult macros row.
+      addRow('Adult Macros', (div, dayIdx) => {
+        div.id = `macro-cell-${dayIdx}`;
+      }, 'macro-cell');
 
-    // Adult lunch row.
-    addSelectRow(grid, 'Adult Lunch', 'lunchId', MAIN_DISH_RECIPES);
-    // Snack 1 row.
-    addSelectRow(grid, 'Snack 1', 'snack1Id', SNACK_RECIPES);
-    // Snack 2 row.
-    addSelectRow(grid, 'Snack 2', 'snack2Id', SNACK_RECIPES);
-    // Dinner row (selectable every day).
-    addSelectRow(grid, 'Dinner', 'dinnerId', MAIN_DISH_RECIPES);
-    // Dinner side row (optional, defaults to "None" every day).
-    addSelectRow(grid, 'Dinner Side', 'dinnerSideId', DINNER_SIDE_RECIPES, { allowNone: true });
-
-    // Adult macros row.
-    addCell('Adult Macros', 'row-label');
-    DAYS.forEach((day, i) => {
-      const div = document.createElement('div');
-      div.className = 'grid-cell macro-cell';
-      div.id = `macro-cell-${i}`;
-      grid.appendChild(div);
+      grid.appendChild(card);
     });
 
     updateAllMacroCells();
   }
 
-  function addSelectRow(grid, label, slotKey, catalog, options) {
+  function addSelectRow(card, dayIdx, label, slotKey, catalog, options) {
     const allowNone = options && options.allowNone;
+    const row = document.createElement('div');
+    row.className = 'day-row';
+
     const labelDiv = document.createElement('div');
     labelDiv.className = 'grid-cell row-label';
     labelDiv.textContent = label;
-    grid.appendChild(labelDiv);
+    row.appendChild(labelDiv);
 
-    DAYS.forEach((day, i) => {
-      const div = document.createElement('div');
-      div.className = 'grid-cell';
-      const select = document.createElement('select');
-      select.className = 'meal-select';
-      select.dataset.day = i;
-      select.dataset.slot = slotKey;
-      if (allowNone) {
-        const noneOpt = document.createElement('option');
-        noneOpt.value = '';
-        noneOpt.textContent = 'None';
-        if (!state.week[i][slotKey]) noneOpt.selected = true;
-        select.appendChild(noneOpt);
-      }
-      catalog.forEach(r => {
-        const opt = document.createElement('option');
-        opt.value = r.id;
-        opt.textContent = r.name;
-        if (state.week[i][slotKey] === r.id) opt.selected = true;
-        select.appendChild(opt);
-      });
-      div.appendChild(select);
-      grid.appendChild(div);
+    const div = document.createElement('div');
+    div.className = 'grid-cell';
+    const select = document.createElement('select');
+    select.className = 'meal-select';
+    select.dataset.day = dayIdx;
+    select.dataset.slot = slotKey;
+    if (allowNone) {
+      const noneOpt = document.createElement('option');
+      noneOpt.value = '';
+      noneOpt.textContent = 'None';
+      if (!state.week[dayIdx][slotKey]) noneOpt.selected = true;
+      select.appendChild(noneOpt);
+    }
+    catalog.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.name;
+      if (state.week[dayIdx][slotKey] === r.id) opt.selected = true;
+      select.appendChild(opt);
     });
+    div.appendChild(select);
+    row.appendChild(div);
+    card.appendChild(row);
   }
 
   function updateAllMacroCells() {
