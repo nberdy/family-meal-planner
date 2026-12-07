@@ -271,6 +271,18 @@
     return Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
   }
 
+  // Formats an ingredient/grocery-list quantity: whole numbers render with no
+  // decimal places (e.g. "4" not "4.00"), while fractional quantities keep up
+  // to `maxDecimals` places with trailing zeros trimmed (e.g. "1.5", "0.25").
+  function formatQty(n, maxDecimals) {
+    const d = maxDecimals === undefined ? 2 : maxDecimals;
+    let s = Number(n).toFixed(d);
+    if (s.indexOf('.') !== -1) {
+      s = s.replace(/0+$/, '').replace(/\.$/, '');
+    }
+    return s;
+  }
+
   function capitalize(str) {
     return str.replace(/\b\w/g, c => c.toUpperCase());
   }
@@ -449,7 +461,7 @@
         <td>${fmt(avg, 1)} ${MICRO_DISPLAY[k].unit}</td>
         <td>${fmt(RDA[k], 1)} ${MICRO_DISPLAY[k].unit}</td>
         <td>${fmt(pct, 0)}%</td>
-        <td>${deficient ? '<span class="flag-badge">⚠ BELOW 90% RDA</span>' : '<span class="ok-badge">OK</span>'}</td>
+        <td>${deficient ? '<span class="flag-badge">BELOW 90% RDA</span>' : '<span class="ok-badge">OK</span>'}</td>
       </tr>`;
     });
 
@@ -482,7 +494,7 @@
       items.sort((a, b) => a.name.localeCompare(b.name));
       html += `<div class="grocery-category"><h3>${categoryLabels[cat]}</h3><ul>`;
       items.forEach(item => {
-        html += `<li><span>${capitalize(item.name)}</span><span>${fmt(item.qty, 0)} ${item.unit}</span></li>`;
+        html += `<li><span>${capitalize(item.name)}</span><span>${formatQty(item.qty)} ${item.unit}</span></li>`;
       });
       html += '</ul></div>';
     });
@@ -530,7 +542,7 @@
         <div class="recipe-detail-meta">
           ${MEAL_TYPE_LABELS[recipe.mealType]} &middot; ${recipe.servings} servings &middot;
           Prep ${recipe.prepMin}min + Cook ${recipe.cookMin}min = ${recipe.prepMin + recipe.cookMin}min total
-          ${recipe.lactoVegetarian ? ' &middot; 🥛 Lacto-Vegetarian' : ''}
+          ${recipe.lactoVegetarian ? ' &middot; Lacto-Vegetarian' : ''}
         </div>
       </div>
       <div class="recipe-nutrition-grid">
@@ -542,15 +554,15 @@
       </div>
       <h4>Ingredients</h4>
       <ul class="recipe-ingredient-list">
-        ${recipe.ingredients.map(ing => `<li>${fmt(ing.qty, 2)} ${ing.unit} ${capitalize(ing.name)}</li>`).join('')}
+        ${recipe.ingredients.map(ing => `<li>${formatQty(ing.qty)} ${ing.unit} ${capitalize(ing.name)}</li>`).join('')}
       </ul>
       <h4>Instructions</h4>
       <ol class="recipe-instruction-list">
         ${recipe.instructions.map(step => `<li>${step}</li>`).join('')}
       </ol>
       <div class="recipe-detail-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="editRecipeBtn" data-recipe-id="${recipe.id}">✎ Edit this recipe</button>
-        ${`<button type="button" class="btn btn-danger btn-sm" id="deleteRecipeBtn" data-recipe-id="${recipe.id}">🗑 Delete this recipe</button>`}
+        <button type="button" class="btn btn-secondary btn-sm" id="editRecipeBtn" data-recipe-id="${recipe.id}">Edit this recipe</button>
+        ${`<button type="button" class="btn btn-danger btn-sm" id="deleteRecipeBtn" data-recipe-id="${recipe.id}">Delete this recipe</button>`}
         ${recipe.isEdited ? `<button type="button" class="btn btn-secondary btn-sm" id="revertRecipeBtn" data-recipe-id="${recipe.id}">Revert to original version</button>` : ''}
       </div>
       <p class="note">Nutrition per serving is computed automatically from the ingredient list &mdash; estimates based on typical USDA-style values, not lab-exact.</p>
@@ -678,7 +690,7 @@
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'btn btn-secondary btn-sm remove-ingredient-row-btn';
-    removeBtn.textContent = '✕';
+    removeBtn.textContent = 'Remove';
     removeBtn.addEventListener('click', () => row.remove());
 
     row.appendChild(select);
@@ -921,7 +933,7 @@
     }
     const status = document.getElementById('fdcSearchStatus');
     const label = [food.description, fdcBrandLabel(food)].filter(Boolean).join(' — ');
-    status.textContent = `✓ Filled nutrition from USDA FoodData Central: "${label}". Review the values below (especially if some were missing/defaulted to 0), then Save.`;
+    status.textContent = `Filled nutrition from USDA FoodData Central: "${label}". Review the values below (especially if some were missing/defaulted to 0), then Save.`;
     status.className = 'off-search-status off-search-status-ok';
     document.getElementById('fdcSearchResults').innerHTML = '';
   }
@@ -951,7 +963,7 @@
     list.innerHTML = '';
     if (!query) { status.textContent = 'Enter a food name to search first.'; status.className = 'off-search-status'; return; }
     if (!getUsdaApiKey()) {
-      status.textContent = 'No USDA FDC API key set. Click ⚙️ Settings to get a free key at fdc.nal.usda.gov/api-key-signup.html and paste it in, or enter nutrition values manually below.';
+      status.textContent = 'No USDA FDC API key set. Click Settings to get a free key at fdc.nal.usda.gov/api-key-signup.html and paste it in, or enter nutrition values manually below.';
       status.className = 'off-search-status off-search-status-warn';
       return;
     }
@@ -969,7 +981,7 @@
     } catch (err) {
       console.warn('USDA FoodData Central lookup failed.', err);
       if (err.message === 'INVALID_API_KEY') {
-        status.textContent = 'USDA FDC rejected the API key (invalid/expired). Check it in ⚙️ Settings, or enter nutrition values manually below.';
+        status.textContent = 'USDA FDC rejected the API key (invalid/expired). Check it in Settings, or enter nutrition values manually below.';
       } else {
         status.textContent = 'Could not reach USDA FoodData Central (network/API error). Please enter nutrition values manually below.';
       }
@@ -1172,7 +1184,7 @@
     const status = document.getElementById('usdaKeyStatus');
     if (!value) { status.textContent = 'Please paste a key before saving.'; status.className = 'off-search-status off-search-status-warn'; return; }
     localStorage.setItem(USDA_KEY_STORAGE_KEY, value);
-    status.textContent = '✓ API key saved to this browser\'s localStorage.';
+    status.textContent = 'API key saved to this browser\'s localStorage.';
     status.className = 'off-search-status off-search-status-ok';
   }
 
