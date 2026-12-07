@@ -222,7 +222,8 @@ const INGREDIENT_DB = {
     category: 'Produce',
     per100g: { calories: 149, protein: 6.4, carbs: 33.1, fat: 0.5, fiber: 2.1, calcium: 181, iron: 1.7, vitaminD: 0, vitaminC: 31.2, vitaminA: 0, potassium: 401, vitaminB12: 0 },
     // cup: judgment call - USDA estimate for chopped garlic (~136g/cup).
-    units: { clove: 3, g: 1, cup: 136 }
+    // each: 1 garlic clove, same weight as `clove` - alias so "each" works too.
+    units: { clove: 3, each: 3, g: 1, cup: 136 }
   },
   ginger: {
     category: 'Produce',

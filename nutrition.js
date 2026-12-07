@@ -28,12 +28,21 @@ const CUP_TO_TBSP = 16;
 const CUP_TO_TSP = 48;
 const CUP_TO_ML = 236.588;
 
-// All ingredients support these 8 "common" units. Mass units (g/oz/lb/kg)
-// always resolve via GENERIC_UNIT_GRAMS. Volume units (cup/tbsp/tsp/ml) are
-// derived per-ingredient from whichever one of cup/tbsp/tsp that ingredient
-// declares (see resolveUnitGrams below) - see data/ingredients.js for the
-// per-ingredient "volume anchor" convention.
-const COMMON_UNITS = ['cup', 'tbsp', 'tsp', 'g', 'oz', 'lb', 'ml', 'kg'];
+// All ingredients offer these 9 "common" units in the UI. Mass units
+// (g/oz/lb/kg) always resolve via GENERIC_UNIT_GRAMS. Volume units
+// (cup/tbsp/tsp/ml) are derived per-ingredient from whichever one of
+// cup/tbsp/tsp that ingredient declares (see resolveUnitGrams below) - see
+// data/ingredients.js for the per-ingredient "volume anchor" convention.
+// `each` (a whole/count-based item, e.g. 1 egg) has NO universal conversion
+// factor - it's purely per-ingredient (1 egg != 1 tortilla in grams) - so it
+// only resolves for ingredients that explicitly declare `each` (or an
+// equivalent count unit aliased to `each`, e.g. garlic's `clove`) in
+// data/ingredients.js. For ingredients with no `each` declared (e.g. olive
+// oil, oats), it still appears in the dropdown for consistency, but
+// resolveUnitGrams() intentionally returns undefined rather than guessing a
+// fallback weight, and callers treat that the same as any other
+// unresolvable unit (0g, logged warning).
+const COMMON_UNITS = ['cup', 'tbsp', 'tsp', 'g', 'oz', 'lb', 'ml', 'kg', 'each'];
 
 // Returns the ingredient's cup-to-gram conversion, derived from whichever of
 // cup/tbsp/tsp is declared directly on the entry (its "volume anchor").
