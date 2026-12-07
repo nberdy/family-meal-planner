@@ -296,6 +296,30 @@ table.nutrient-table th { color: var(--color-muted); font-weight: 600; font-size
   .week-grid { grid-template-columns: 110px repeat(7, 220px); }
 }
 
+/* iPhone-sized viewports: stack the header, allow it to wrap, and make
+   touch targets (buttons, selects, number inputs) a bit larger/scrollable
+   rather than squeezed. The week grid already scrolls horizontally via
+   `overflow-x: auto` above, which is the simplest usable layout on a
+   narrow phone screen (no full redesign needed). */
+@media (max-width: 480px) {
+  .app-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem;
+  }
+  .app-header h1 { font-size: 1.2rem; text-align: center; }
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+  .household-size-row { margin: 0.75rem 1rem; flex-wrap: wrap; gap: 0.75rem; }
+  .btn { padding: 0.6rem 1rem; font-size: 0.85rem; }
+  select, input[type="number"] { min-height: 2.2rem; }
+}
+
 /* ---------- Recipe browser / add recipe / add ingredient ---------- */
 
 .recipe-filter-tabs {
