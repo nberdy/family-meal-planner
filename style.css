@@ -170,8 +170,8 @@ main {
 
 .day-row {
   display: grid;
-  grid-template-columns: minmax(70px, 0.7fr) minmax(0, 1.3fr);
-  gap: 0.5rem;
+  grid-template-columns: 1fr;
+  gap: 0.2rem;
   align-items: start;
 }
 
@@ -185,6 +185,18 @@ main {
   min-width: 0;
 }
 
+/* Rows that are just a single dropdown (adult lunch, snack 1/2, dinner,
+   dinner side) render the label plain (no box) with only the select itself
+   boxed - avoids a redundant double-box look. Rows with fixed text
+   (breakfast) or multiple stacked selects (children's lunch) keep the
+   boxed-cell treatment below. */
+.grid-cell:has(> select.meal-select:only-child) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0.1rem 0;
+}
+
 .grid-cell.row-label {
   background: transparent;
   border: none;
@@ -195,6 +207,7 @@ main {
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  padding: 0.1rem 0.1rem;
 }
 
 .day-header {
@@ -345,7 +358,7 @@ table.nutrient-table th { color: var(--color-muted); font-weight: 600; font-size
   }
   .day-card { flex: unset; padding: 0.45rem; gap: 0.3rem; }
   .day-header { font-size: 0.85rem; padding: 0.35rem; }
-  .day-row { grid-template-columns: minmax(44px, 0.6fr) minmax(0, 1.4fr); gap: 0.3rem; }
+  .day-row { gap: 0.15rem; }
   .grid-cell { padding: 0.4rem 0.45rem; font-size: 0.74rem; }
   .grid-cell.row-label { font-size: 0.65rem; }
   select.meal-select, .toddler-veg-select, .toddler-fruit-select { font-size: 0.68rem; padding: 0.2rem; }
@@ -375,7 +388,6 @@ table.nutrient-table th { color: var(--color-muted); font-weight: 600; font-size
   .household-size-row { margin: 0.75rem 1rem; flex-wrap: wrap; gap: 0.75rem; }
   .btn { padding: 0.6rem 1rem; font-size: 0.85rem; }
   select, input[type="number"] { min-height: 2.2rem; }
-  .day-row { grid-template-columns: minmax(64px, 0.8fr) minmax(0, 1.2fr); }
 }
 
 /* ---------- Recipe browser / add recipe / add ingredient ---------- */
