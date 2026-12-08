@@ -464,8 +464,9 @@ table.nutrient-table th { color: var(--color-muted); font-weight: 600; font-size
 .recipe-detail-actions {
   display: flex;
   flex-wrap: wrap;
+  flex-shrink: 0;
   gap: 0.5rem;
-  margin: 1rem 0;
+  justify-content: flex-end;
 }
 
 .recipe-detail {
@@ -475,6 +476,13 @@ table.nutrient-table th { color: var(--color-muted); font-weight: 600; font-size
   padding: 1rem 1.2rem;
 }
 
+.recipe-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.recipe-detail-header-text { min-width: 0; }
 .recipe-detail-header h3 { margin: 0 0 0.25rem; }
 .recipe-detail-meta { font-size: 0.8rem; color: var(--color-muted); margin-bottom: 0.9rem; }
 

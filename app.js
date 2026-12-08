@@ -639,11 +639,18 @@
     const n = recipePerServingNutrients(recipe);
     container.innerHTML = `
       <div class="recipe-detail-header">
-        <h3>${recipe.name}</h3>
-        <div class="recipe-detail-meta">
-          ${MEAL_TYPE_LABELS[recipe.mealType]} &middot; ${recipe.servings} servings &middot;
-          Prep ${recipe.prepMin}min + Cook ${recipe.cookMin}min = ${recipe.prepMin + recipe.cookMin}min total
-          ${recipe.lactoVegetarian ? ' &middot; Lacto-Vegetarian' : ''}
+        <div class="recipe-detail-header-text">
+          <h3>${recipe.name}</h3>
+          <div class="recipe-detail-meta">
+            ${MEAL_TYPE_LABELS[recipe.mealType]} &middot; ${recipe.servings} servings &middot;
+            Prep ${recipe.prepMin}min + Cook ${recipe.cookMin}min = ${recipe.prepMin + recipe.cookMin}min total
+            ${recipe.lactoVegetarian ? ' &middot; Lacto-Vegetarian' : ''}
+          </div>
+        </div>
+        <div class="recipe-detail-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="editRecipeBtn" data-recipe-id="${recipe.id}">Edit</button>
+          ${`<button type="button" class="btn btn-danger btn-sm" id="deleteRecipeBtn" data-recipe-id="${recipe.id}">Delete</button>`}
+          ${recipe.isEdited ? `<button type="button" class="btn btn-secondary btn-sm" id="revertRecipeBtn" data-recipe-id="${recipe.id}">Revert</button>` : ''}
         </div>
       </div>
       <div class="recipe-nutrition-grid">
@@ -661,11 +668,6 @@
       <ol class="recipe-instruction-list">
         ${recipe.instructions.map(step => `<li>${step}</li>`).join('')}
       </ol>
-      <div class="recipe-detail-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="editRecipeBtn" data-recipe-id="${recipe.id}">Edit this recipe</button>
-        ${`<button type="button" class="btn btn-danger btn-sm" id="deleteRecipeBtn" data-recipe-id="${recipe.id}">Delete this recipe</button>`}
-        ${recipe.isEdited ? `<button type="button" class="btn btn-secondary btn-sm" id="revertRecipeBtn" data-recipe-id="${recipe.id}">Revert to original version</button>` : ''}
-      </div>
       <p class="note">Nutrition per serving is computed automatically from the ingredient list &mdash; estimates based on typical USDA-style values, not lab-exact.</p>
     `;
   }
@@ -1285,8 +1287,14 @@
 
     container.innerHTML = `
       <div class="recipe-detail-header">
-        <h3>${capitalize(name)}</h3>
-        <div class="recipe-detail-meta">${entry.category || 'Other'} &middot; values per 100g</div>
+        <div class="recipe-detail-header-text">
+          <h3>${capitalize(name)}</h3>
+          <div class="recipe-detail-meta">${entry.category || 'Other'} &middot; values per 100g</div>
+        </div>
+        <div class="recipe-detail-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="editIngredientBtn" data-ingredient-name="${name}">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm" id="deleteIngredientBtn" data-ingredient-name="${name}">Delete</button>
+        </div>
       </div>
       <div class="recipe-nutrition-grid">
         <div><strong>${fmt(p.calories)}</strong><span>kcal</span></div>
@@ -1311,20 +1319,18 @@
       ${usages.length
         ? `<ul class="recipe-ingredient-list">${usages.map(u => `<li>${u}</li>`).join('')}</ul>`
         : '<p class="note">Not currently used by any recipe or fixed item.</p>'}
-      <div class="recipe-detail-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="editIngredientBtn" data-ingredient-name="${name}">Edit this ingredient</button>
-        <button type="button" class="btn btn-danger btn-sm" id="deleteIngredientBtn" data-ingredient-name="${name}">Delete this ingredient</button>
-      </div>
       <p class="note">Nutrition values are reasonable estimates (USDA-style), not lab-exact.</p>
     `;
   }
 
   function deleteIngredient(name) {
     const usages = ingredientUsageLabels(name);
-    const message = usages.length
-      ? `"${capitalize(name)}" is used by: ${usages.join(', ')}. Deleting it will break nutrition calculations and grocery list quantities for those items. Delete anyway?`
-      : `Delete "${capitalize(name)}"? This cannot be undone.`;
-    if (!confirm(message)) return;
+    // Only ask for confirmation when the ingredient is actually in use -
+    // that's a meaningful warning. An unused ingredient deletes instantly.
+    if (usages.length) {
+      const message = `"${capitalize(name)}" is used by: ${usages.join(', ')}. Deleting it will break nutrition calculations and grocery list quantities for those items. Delete anyway?`;
+      if (!confirm(message)) return;
+    }
 
     delete INGREDIENT_DB[name];
     const customIngredients = loadCustomIngredients();
