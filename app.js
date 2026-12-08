@@ -461,10 +461,10 @@
 
       // Adult lunch row.
       addSelectRow(card, i, 'Adult Lunch', 'lunchId', MAIN_DISH_RECIPES);
-      // Snack 1 row.
-      addSelectRow(card, i, 'Snack 1', 'snack1Id', SNACK_RECIPES);
-      // Snack 2 row.
-      addSelectRow(card, i, 'Snack 2', 'snack2Id', SNACK_RECIPES);
+      // Snack 1 row (optional, defaults to "None" every day).
+      addSelectRow(card, i, 'Snack 1', 'snack1Id', SNACK_RECIPES, { allowNone: true });
+      // Snack 2 row (optional, defaults to "None" every day).
+      addSelectRow(card, i, 'Snack 2', 'snack2Id', SNACK_RECIPES, { allowNone: true });
       // Dinner row (selectable every day).
       addSelectRow(card, i, 'Dinner', 'dinnerId', MAIN_DISH_RECIPES);
       // Dinner side row (optional, defaults to "None" every day).
