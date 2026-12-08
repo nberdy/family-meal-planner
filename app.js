@@ -12,6 +12,7 @@
   const DELETED_INGREDIENTS_KEY = 'familyMealPlanner.deletedIngredients.v1';
   const TODDLER_FRUIT_OPTIONS_KEY = 'familyMealPlanner.toddlerFruitOptions.v1';
   const TODDLER_VEG_OPTIONS_KEY = 'familyMealPlanner.toddlerVegOptions.v1';
+  const INGREDIENT_RENAMES_KEY = 'familyMealPlanner.ingredientRenames.v1';
 
   const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack', toddler: "Children's Lunch Main", 'dinner-side': 'Dinner Side', breakfast: 'Breakfast' };
   // Dinner and adult-lunch recipes share one combined pool: every recipe in
@@ -102,6 +103,37 @@
   function saveCustomToddlerVegOptions(arr) {
     localStorage.setItem(TODDLER_VEG_OPTIONS_KEY, JSON.stringify(arr));
   }
+  // Ingredient renames {oldName: newName}. Persisted so a renamed
+  // ingredient's new key is reapplied to every reference on every
+  // subsequent load, since data/recipes.js and data/fixed-items.js are
+  // never rewritten and keep producing the old name fresh each time.
+  function loadIngredientRenames() {
+    try { return JSON.parse(localStorage.getItem(INGREDIENT_RENAMES_KEY)) || {}; }
+    catch (e) { console.warn('Failed to load ingredient renames.', e); return {}; }
+  }
+  function saveIngredientRenames(obj) {
+    localStorage.setItem(INGREDIENT_RENAMES_KEY, JSON.stringify(obj));
+  }
+
+  // Rewrites every ingredient-name reference matching a key in `renames` to
+  // its mapped value, across built-in/custom/overridden recipe catalogs,
+  // the pristine revert snapshot, and the fixed breakfast/toddler-lunch
+  // items and option lists.
+  function applyIngredientRenamesToReferences(renames) {
+    if (!renames || !Object.keys(renames).length) return;
+    const translate = name => (Object.prototype.hasOwnProperty.call(renames, name) ? renames[name] : name);
+
+    [...MAIN_DISH_RECIPES, ...SNACK_RECIPES, ...TODDLER_MAIN_RECIPES, ...DINNER_SIDE_RECIPES, ...BREAKFAST_RECIPES]
+      .forEach(r => { r.ingredients.forEach(ing => { ing.name = translate(ing.name); }); });
+    Object.values(ORIGINAL_RECIPES_BY_ID).forEach(r => {
+      r.ingredients.forEach(ing => { ing.name = translate(ing.name); });
+    });
+    BREAKFAST_FIXED.items.forEach(it => { it.name = translate(it.name); });
+    for (let i = 0; i < TODDLER_FRUIT_OPTIONS.length; i++) TODDLER_FRUIT_OPTIONS[i] = translate(TODDLER_FRUIT_OPTIONS[i]);
+    for (let i = 0; i < TODDLER_VEGETABLE_OPTIONS.length; i++) TODDLER_VEGETABLE_OPTIONS[i] = translate(TODDLER_VEGETABLE_OPTIONS[i]);
+    TODDLER_LUNCH_FIXED.defaultFruit = translate(TODDLER_LUNCH_FIXED.defaultFruit);
+    TODDLER_LUNCH_FIXED.defaultVegetable = translate(TODDLER_LUNCH_FIXED.defaultVegetable);
+  }
 
   // Merge any previously-saved custom ingredients/recipes into the in-memory
   // catalogs. Must run before RECIPES_BY_ID is built so new recipes are
@@ -166,6 +198,11 @@
         TODDLER_LUNCH_FIXED.defaultVegetable = TODDLER_VEGETABLE_OPTIONS[0];
       }
     }
+
+    // Reapply any saved ingredient renames last, so every recipe/fixed-item
+    // reference just merged above (built-in, custom, or overridden) ends up
+    // pointing at the ingredient's current name.
+    applyIngredientRenamesToReferences(loadIngredientRenames());
   }
   applyCustomData();
 
@@ -297,8 +334,19 @@
       // locked-pizza `dinnerId: null`, or no `toddlerMainId` before the
       // toddler main became selectable) by falling back to a sensible
       // default recipe rather than leaving the slot broken.
+      const ingredientRenames = loadIngredientRenames();
       parsed.week.forEach(day => {
         delete day.isSaturday;
+        // A saved toddler fruit/vegetable choice may reference an
+        // ingredient name that's since been renamed - translate it before
+        // the validity checks below so a valid renamed pick isn't wrongly
+        // reset to the default.
+        if (Object.prototype.hasOwnProperty.call(ingredientRenames, day.toddlerFruit)) {
+          day.toddlerFruit = ingredientRenames[day.toddlerFruit];
+        }
+        if (Object.prototype.hasOwnProperty.call(ingredientRenames, day.toddlerVegetable)) {
+          day.toddlerVegetable = ingredientRenames[day.toddlerVegetable];
+        }
         if (!day.dinnerId || !RECIPES_BY_ID[day.dinnerId]) {
           day.dinnerId = MAIN_DISH_RECIPES[0].id;
         }
@@ -859,9 +907,10 @@
   let editingIngredientName = null;
 
   // Opens the shared Add/Edit Ingredient panel. Pass an existing ingredient
-  // name to pre-fill the form in edit mode (name becomes read-only, since
-  // renaming would orphan every recipe/fixed-item reference to the old
-  // name); omit it to open in "add new ingredient" mode.
+  // name to pre-fill the form in edit mode (the name field is editable -
+  // renaming it moves the ingredient to its new key and rewrites every
+  // recipe/fixed-item reference from the old name to the new one, see
+  // handleAddIngredientSubmit); omit it to open in "add new ingredient" mode.
   function openAddIngredientPanel(existingName) {
     editingIngredientName = existingName || null;
     document.getElementById('addIngredientForm').reset();
@@ -880,7 +929,7 @@
       title.textContent = `Edit Ingredient: ${capitalize(editingIngredientName)}`;
       saveBtn.textContent = 'Save Changes';
       nameInput.value = editingIngredientName;
-      nameInput.readOnly = true;
+      nameInput.readOnly = false;
       document.getElementById('ingCategory').value = entry.category || 'Other';
       const fieldMap = {
         ingCalories: 'calories', ingProtein: 'protein', ingCarbs: 'carbs', ingFat: 'fat',
@@ -1175,16 +1224,59 @@
       // Editing (built-in or custom): preserve any other unit keys the
       // entry already declared (e.g. clove/stick/slice) that aren't covered
       // by the 4 managed fields on this form.
-      const name = editingIngredientName;
-      const existing = INGREDIENT_DB[name] || {};
+      const oldName = editingIngredientName;
+      const newName = document.getElementById('ingName').value.trim().toLowerCase();
+      if (!newName) { alert('Please enter an ingredient name.'); return; }
+      if (newName !== oldName && INGREDIENT_DB[newName]) {
+        alert('An ingredient with this name already exists. Please choose a different name or use the existing ingredient.');
+        return;
+      }
+      const existing = INGREDIENT_DB[oldName] || {};
       const mergedUnits = { ...(existing.units || {}) };
       delete mergedUnits.cup; delete mergedUnits.tbsp; delete mergedUnits.tsp; delete mergedUnits.each;
       Object.assign(mergedUnits, unitFields);
 
       const entry = { category: document.getElementById('ingCategory').value || 'Other', per100g, units: mergedUnits };
-      INGREDIENT_DB[name] = entry;
       const customIngredients = loadCustomIngredients();
-      customIngredients[name] = entry;
+
+      if (newName !== oldName) {
+        // Renamed: move the ingredient to its new key, rewrite every
+        // recipe/fixed-item reference to it everywhere it currently lives,
+        // and remember the rename so references regenerated fresh on a
+        // future load (built-in recipes/fixed items, since data/recipes.js
+        // and data/fixed-items.js are never rewritten) translate too.
+        delete INGREDIENT_DB[oldName];
+        delete customIngredients[oldName];
+        const deletedNames = loadDeletedIngredientNames();
+        if (!deletedNames.includes(oldName)) deletedNames.push(oldName);
+        saveDeletedIngredientNames(deletedNames.filter(n => n !== newName));
+
+        const renames = loadIngredientRenames();
+        Object.keys(renames).forEach(k => { if (renames[k] === oldName) renames[k] = newName; });
+        renames[oldName] = newName;
+        saveIngredientRenames(renames);
+
+        applyIngredientRenamesToReferences({ [oldName]: newName });
+        state.week.forEach(day => {
+          if (day.toddlerFruit === oldName) day.toddlerFruit = newName;
+          if (day.toddlerVegetable === oldName) day.toddlerVegetable = newName;
+        });
+        saveState();
+
+        document.querySelectorAll('.ingredient-name-select').forEach(sel => {
+          const opt = Array.from(sel.options).find(o => o.value === oldName);
+          if (!opt) return;
+          const wasSelected = sel.value === oldName;
+          opt.value = newName;
+          opt.textContent = capitalize(newName);
+          if (wasSelected) sel.value = newName;
+        });
+
+        selectedIngredientName = newName;
+      }
+
+      INGREDIENT_DB[newName] = entry;
+      customIngredients[newName] = entry;
       saveCustomIngredients(customIngredients);
 
       hideAddIngredientPanel();
