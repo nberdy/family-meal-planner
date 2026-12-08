@@ -1402,13 +1402,6 @@
     renderGroceryList();
   }
 
-  function handleReset() {
-    if (!confirm('Reset the whole week to the default plan? This cannot be undone.')) return;
-    state = defaultState();
-    saveState();
-    renderAll();
-  }
-
   function handleGeneratePlan() {
     if (!confirm('Generate a new random weekly plan? This replaces your current lunch/snack/dinner selections for all 7 days.')) return;
     state.week = generateRandomWeek();
@@ -1620,7 +1613,6 @@
 
   function init() {
     document.getElementById('weekGrid').addEventListener('change', handleGridChange);
-    document.getElementById('resetBtn').addEventListener('click', handleReset);
     document.getElementById('generatePlanBtn').addEventListener('click', handleGeneratePlan);
     document.getElementById('makeGranolaBatch').addEventListener('change', handleBatchCheckboxChange);
     document.getElementById('adultCountInput').addEventListener('change', handleHeadcountChange);
