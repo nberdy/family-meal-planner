@@ -259,7 +259,9 @@
   // except Sunday's lunch (no preceding dinner in the week) which gets its
   // own pick. Toddler lunch main defaults to the first entry in
   // toddlerMainPool (Broccoli Bites) every day, still overridable per day.
-  function buildWeek(mainPool, snackPool1, snackPool2, vegPool, toddlerMainPool, fruitPool) {
+  // Snack 1 and Snack 2 default to "None" (null) every day rather than an
+  // auto-picked recipe - the user opts in to a snack explicitly per slot.
+  function buildWeek(mainPool, vegPool, toddlerMainPool, fruitPool) {
     const dinnerIds = [];
     for (let i = 0; i <= 6; i++) {
       dinnerIds[i] = mainPool[i % mainPool.length].id;
@@ -270,15 +272,10 @@
 
     const week = [];
     for (let i = 0; i < 7; i++) {
-      let snack2Id = snackPool2[i % snackPool2.length].id;
-      const snack1Id = snackPool1[i % snackPool1.length].id;
-      if (snack2Id === snack1Id && snackPool2.length > 1) {
-        snack2Id = snackPool2[(i + 1) % snackPool2.length].id;
-      }
       week.push({
         lunchId: i === 0 ? sundayLunchId : dinnerIds[i - 1],
-        snack1Id,
-        snack2Id,
+        snack1Id: null, // defaults to "None" every day
+        snack2Id: null, // defaults to "None" every day
         dinnerId: dinnerIds[i],
         dinnerSideId: null, // optional, defaults to "None" every day
         toddlerMainId: toddlerMainPool[i % toddlerMainPool.length].id,
@@ -296,7 +293,7 @@
     // always resolve to Broccoli Bites while still fitting buildWeek's
     // generic per-day pool pattern. Fruit defaults to blueberries the same
     // way (single-element pool).
-    return buildWeek(MAIN_DISH_RECIPES, SNACK_RECIPES, SNACK_RECIPES, TODDLER_VEGETABLE_OPTIONS, [TODDLER_MAIN_RECIPES[0]], [TODDLER_LUNCH_FIXED.defaultFruit]);
+    return buildWeek(MAIN_DISH_RECIPES, TODDLER_VEGETABLE_OPTIONS, [TODDLER_MAIN_RECIPES[0]], [TODDLER_LUNCH_FIXED.defaultFruit]);
   }
 
   // Builds a randomized week for the "Generate Weekly Plan" button, drawing
@@ -304,8 +301,6 @@
   function generateRandomWeek() {
     return buildWeek(
       shuffleArray(MAIN_DISH_RECIPES),
-      shuffleArray(SNACK_RECIPES),
-      shuffleArray(SNACK_RECIPES),
       shuffleArray(TODDLER_VEGETABLE_OPTIONS),
       shuffleArray(TODDLER_MAIN_RECIPES),
       shuffleArray(TODDLER_FRUIT_OPTIONS)
@@ -353,12 +348,15 @@
         if (!day.toddlerMainId || !RECIPES_BY_ID[day.toddlerMainId]) {
           day.toddlerMainId = TODDLER_MAIN_RECIPES[0].id;
         }
-        // Dinner side is optional - "None" (null/falsy) is a valid state, so
-        // only repair it if it points at a recipe that no longer exists.
+        // Dinner side and snacks are optional - "None" (null/falsy) is a
+        // valid state, so only repair them if they point at a recipe that
+        // no longer exists.
         if (day.dinnerSideId && !RECIPES_BY_ID[day.dinnerSideId]) {
           day.dinnerSideId = null;
         }
         if (day.dinnerSideId === undefined) day.dinnerSideId = null;
+        if (day.snack1Id && !RECIPES_BY_ID[day.snack1Id]) day.snack1Id = null;
+        if (day.snack2Id && !RECIPES_BY_ID[day.snack2Id]) day.snack2Id = null;
         if (!day.toddlerFruit || !TODDLER_FRUIT_OPTIONS.includes(day.toddlerFruit)) {
           day.toddlerFruit = TODDLER_LUNCH_FIXED.defaultFruit;
         }
@@ -751,7 +749,7 @@
     // back to another recipe of the same slot type, if one is still available.
     let touchedPlanner = false;
     const fallbackFor = {
-      lunchId: MAIN_DISH_RECIPES, snack1Id: SNACK_RECIPES, snack2Id: SNACK_RECIPES,
+      lunchId: MAIN_DISH_RECIPES,
       dinnerId: MAIN_DISH_RECIPES, toddlerMainId: TODDLER_MAIN_RECIPES
     };
     state.week.forEach(day => {
@@ -762,12 +760,15 @@
           touchedPlanner = true;
         }
       });
-      // Dinner side is optional - if the deleted recipe was selected, fall
-      // back to "None" rather than picking another side dish.
-      if (day.dinnerSideId === id) {
-        day.dinnerSideId = null;
-        touchedPlanner = true;
-      }
+      // Snacks and dinner side are optional (default to "None") - if the
+      // deleted recipe was selected for one of these, fall back to "None"
+      // rather than auto-picking a replacement.
+      ['snack1Id', 'snack2Id', 'dinnerSideId'].forEach(key => {
+        if (day[key] === id) {
+          day[key] = null;
+          touchedPlanner = true;
+        }
+      });
     });
     if (touchedPlanner) saveState();
 
