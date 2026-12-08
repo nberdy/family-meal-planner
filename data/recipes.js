@@ -1112,7 +1112,7 @@ const CHEESE_QUESADILLA_WEDGES = {
   instructions: [
     'Sprinkle shredded cheddar over half of each tortilla and fold over.',
     'Cook in a lightly buttered skillet 1-2 minutes per side until the cheese melts and the tortilla is lightly golden.',
-    'Cool and cut into small, toddler-sized wedges before serving.'
+    'Cool and cut into small, child-sized wedges before serving.'
   ]
 };
 
@@ -1138,7 +1138,7 @@ const VEGGIE_MINI_MUFFINS = {
     'Whisk whole wheat flour and baking powder together in a bowl.',
     'Stir in whole milk and olive oil, then fold in shredded zucchini, shredded carrots, and cheddar cheese.',
     'Divide batter among muffin cups and bake 16-18 minutes until a toothpick comes out clean.',
-    'Cool before serving; cut larger muffins into smaller pieces for younger toddlers.'
+    'Cool before serving; cut larger muffins into smaller pieces for younger children.'
   ]
 };
 
@@ -1158,7 +1158,7 @@ const BUTTERED_PASTA_PARMESAN = {
   instructions: [
     'Cook pasta (a small shape, like elbows or rotini) according to package directions until very soft; drain.',
     'Toss warm pasta with butter and grated parmesan until melted and evenly coated.',
-    'Cut any larger pasta pieces smaller for toddlers before serving.'
+    'Cut any larger pasta pieces smaller for children before serving.'
   ]
 };
 
@@ -1176,8 +1176,8 @@ const YOGURT_GRANOLA_PARFAIT_TODDLER = {
     { name: 'blueberries', qty: 0.5, unit: 'cup' }
   ],
   instructions: [
-    'Layer greek yogurt, granola, and blueberries in a small toddler-friendly cup or bowl.',
-    'Mash or quarter the blueberries for younger toddlers to reduce choking risk.'
+    'Layer greek yogurt, granola, and blueberries in a small child-friendly cup or bowl.',
+    'Mash or quarter the blueberries for younger children to reduce choking risk.'
   ]
 };
 
@@ -1241,7 +1241,7 @@ const VEGGIE_FRIED_RICE_TODDLER = {
   instructions: [
     'Heat oil in a pan and saute mixed vegetables 2-3 minutes until tender.',
     'Add cooked rice and soy sauce, stir-fry 4-5 minutes until heated through.',
-    'Cool slightly before serving; chop vegetable pieces small for younger toddlers.'
+    'Cool slightly before serving; chop vegetable pieces small for younger children.'
   ]
 };
 
@@ -1275,7 +1275,7 @@ const HUMMUS_PITA_TODDLER = {
     { name: 'pita bread', qty: 1, unit: 'each' }
   ],
   instructions: [
-    'Cut pita bread into small, toddler-friendly strips.',
+    'Cut pita bread into small, child-friendly strips.',
     'Serve alongside hummus for dipping.'
   ]
 };

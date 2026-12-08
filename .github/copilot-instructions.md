@@ -44,14 +44,16 @@ recipe starts in.)
 
 **Note on other catalogs**: `data/recipes.js` also exports `BREAKFAST_RECIPES`
 (`mealType: 'breakfast'`, fixed/not selectable — Granola) and
-`TODDLER_MAIN_RECIPES` (`mealType: 'toddler'`) — the toddler lunch "main" is
-now a swappable per-day dropdown (defaults to Broccoli Bites), following the
-same format/rules as above: `servings` still required, nutrition still
-derived from `ingredients`, and toddler-main recipes should still generally
-be lacto-vegetarian unless there's a good reason otherwise (e.g. Broccoli
-Bites contains egg and is deliberately flagged `lactoVegetarian: false`).
-These two catalogs are out of scope for this chat-based workflow unless the
-user explicitly asks to add a toddler-main or breakfast recipe.
+`TODDLER_MAIN_RECIPES` (`mealType: 'toddler'`, shown to users as "Children's
+Mains"/"Children's Lunch Main" — the internal export name is unchanged) — the
+children's lunch "main" is now a swappable per-day dropdown (defaults to
+Broccoli Bites), following the same format/rules as above: `servings` still
+required, nutrition still derived from `ingredients`, and children's-main
+recipes should still generally be lacto-vegetarian unless there's a good
+reason otherwise (e.g. Broccoli Bites contains egg and is deliberately
+flagged `lactoVegetarian: false`). These two catalogs are out of scope for
+this chat-based workflow unless the user explicitly asks to add a
+children's-main or breakfast recipe.
 
 **Dinner side dishes**: `data/recipes.js` also exports `DINNER_SIDE_RECIPES`
 (`mealType: 'dinner-side'`) — an optional per-day "Dinner Side" dropdown next

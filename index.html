@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <link rel="icon" href="icons/icon-192.png" />
-<meta name="theme-color" content="#8f3209" />
+<meta name="theme-color" content="#065f46" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Meal Planner" />
@@ -49,16 +49,16 @@
       </label>
       <div id="usdaKeyStatus" class="off-search-status" aria-live="polite"></div>
 
-      <h3>Toddler Lunch Fruit Options</h3>
-      <p class="note">Options shown in the Toddler Lunch "fruit" dropdown each day. Add any ingredient already in the database, or remove one (at least one option must remain).</p>
+      <h3>Children's Lunch Fruit Options</h3>
+      <p class="note">Options shown in the Children's Lunch "fruit" dropdown each day. Add any ingredient already in the database, or remove one (at least one option must remain).</p>
       <ul id="fruitOptionsList" class="option-list"></ul>
       <div class="off-search-row">
         <select id="newFruitOptionSelect"></select>
         <button type="button" id="addFruitOptionBtn" class="btn btn-secondary btn-sm">Add</button>
       </div>
 
-      <h3>Toddler Lunch Vegetable Options</h3>
-      <p class="note">Options shown in the Toddler Lunch "vegetable" dropdown each day. Add any ingredient already in the database, or remove one (at least one option must remain).</p>
+      <h3>Children's Lunch Vegetable Options</h3>
+      <p class="note">Options shown in the Children's Lunch "vegetable" dropdown each day. Add any ingredient already in the database, or remove one (at least one option must remain).</p>
       <ul id="vegOptionsList" class="option-list"></ul>
       <div class="off-search-row">
         <select id="newVegOptionSelect"></select>
@@ -79,7 +79,7 @@
         <label class="household-size-label">Adults
           <input type="number" id="adultCountInput" min="0" max="12" step="1" />
         </label>
-        <label class="household-size-label">Toddlers
+        <label class="household-size-label">Children
           <input type="number" id="toddlerCountInput" min="0" max="12" step="1" />
         </label>
         <span class="note household-size-note">Drives grocery list quantities only (adult nutrition targets stay per-adult/day).</span>
@@ -120,7 +120,7 @@
           <button type="button" class="filter-btn" data-filter="dinner">Dinners</button>
           <button type="button" class="filter-btn" data-filter="lunch">Adult Lunches</button>
           <button type="button" class="filter-btn" data-filter="snack">Snacks</button>
-          <button type="button" class="filter-btn" data-filter="toddler">Toddler Mains</button>
+          <button type="button" class="filter-btn" data-filter="toddler">Children's Mains</button>
           <button type="button" class="filter-btn" data-filter="dinner-side">Dinner Sides</button>
           <button type="button" class="filter-btn" data-filter="breakfast">Breakfast</button>
         </div>
@@ -145,7 +145,7 @@
                 <option value="dinner">Dinner</option>
                 <option value="lunch">Adult Lunch</option>
                 <option value="snack">Snack</option>
-                <option value="toddler">Toddler Lunch Main</option>
+                <option value="toddler">Children's Lunch Main</option>
                 <option value="dinner-side">Dinner Side</option>
                 <option value="breakfast">Breakfast</option>
               </select>

@@ -4,9 +4,9 @@
   --color-border: #e1e3dc;
   --color-text: #24261f;
   --color-muted: #6c7066;
-  --color-primary: #c1440e;
-  --color-primary-dark: #8f3209;
-  --color-primary-light: #fdeee4;
+  --color-primary: #047857;
+  --color-primary-dark: #065f46;
+  --color-primary-light: #d1fae5;
   --color-danger: #b23a3a;
   --color-danger-light: #fbe9e9;
   --color-amber: #b8860b;
@@ -429,6 +429,7 @@ table.nutrient-table th { color: var(--color-muted); font-weight: 600; font-size
 .recipe-list-item.active { background: var(--color-primary-light); border-color: var(--color-primary); }
 .recipe-list-name { font-weight: 600; font-size: 0.9rem; }
 .recipe-list-meta { font-size: 0.75rem; color: var(--color-muted); }
+.recipe-list-macros { font-size: 0.75rem; color: var(--color-muted); }
 
 .custom-tag {
   display: inline-block;

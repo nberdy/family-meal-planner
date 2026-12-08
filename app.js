@@ -13,7 +13,7 @@
   const TODDLER_FRUIT_OPTIONS_KEY = 'familyMealPlanner.toddlerFruitOptions.v1';
   const TODDLER_VEG_OPTIONS_KEY = 'familyMealPlanner.toddlerVegOptions.v1';
 
-  const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack', toddler: 'Toddler Lunch Main', 'dinner-side': 'Dinner Side', breakfast: 'Breakfast' };
+  const MEAL_TYPE_LABELS = { dinner: 'Dinner', lunch: 'Adult Lunch', snack: 'Snack', toddler: "Children's Lunch Main", 'dinner-side': 'Dinner Side', breakfast: 'Breakfast' };
   // Dinner and adult-lunch recipes share one combined pool: every recipe in
   // this catalog is lacto-vegetarian, 4-6 servings, and <60 min total
   // prep+cook, so the same recipe can be used as a dinner one night and as
@@ -355,10 +355,16 @@
     return str.replace(/\b\w/g, c => c.toUpperCase());
   }
 
+  // Used for the per-day calories/protein progress bars: colors by % of
+  // daily target rather than a simple "met the goal" check, since being
+  // significantly over target is just as worth flagging as being under.
+  //   <50% or >110%: red (progress-bad)
+  //   50-80%: amber (progress-warn)
+  //   80-110%: green (progress-good)
   function progressClass(pct) {
-    if (pct >= 100) return 'progress-good';
-    if (pct >= 80) return 'progress-warn';
-    return 'progress-bad';
+    if (pct < 50 || pct > 110) return 'progress-bad';
+    if (pct < 80) return 'progress-warn';
+    return 'progress-good';
   }
 
   // The weekly planner renders one card per day (rather than one flat row
@@ -397,8 +403,11 @@
         div.innerHTML = '<span class="fixed-text">1 serving granola<br>1 cup whole milk<br>1/4 cup blueberries</span>';
       });
 
-      // Toddler lunch row (selectable main + selectable fruit + vegetable).
-      addRow('Toddler Lunch', (div, dayIdx) => {
+      // Children's lunch row (selectable main + selectable fruit + vegetable).
+      // Hidden entirely when the Children headcount is 0, since nothing from
+      // this slot is counted in adult macros/grocery quantities at that point.
+      if (state.toddlerCount > 0) {
+      addRow("Children's Lunch", (div, dayIdx) => {
         const mainSelect = document.createElement('select');
         mainSelect.className = 'meal-select toddler-main-select';
         mainSelect.dataset.day = dayIdx;
@@ -448,6 +457,7 @@
         });
         div.appendChild(vegSelect);
       });
+      }
 
       // Adult lunch row.
       addSelectRow(card, i, 'Adult Lunch', 'lunchId', MAIN_DISH_RECIPES);
@@ -604,12 +614,16 @@
       .filter(r => recipeFilter === 'all' || r.mealType === recipeFilter)
       .sort((a, b) => a.name.localeCompare(b.name));
 
-    container.innerHTML = recipes.map(r => `
+    container.innerHTML = recipes.map(r => {
+      const n = recipePerServingNutrients(r);
+      return `
       <button type="button" class="recipe-list-item${r.id === selectedRecipeId ? ' active' : ''}" data-recipe-id="${r.id}">
         <span class="recipe-list-name">${r.name}</span>
         <span class="recipe-list-meta">${MEAL_TYPE_LABELS[r.mealType]} &middot; ${r.servings} servings</span>
+        <span class="recipe-list-macros">${fmt(n.calories)} kcal &middot; ${fmt(n.protein, 1)}g protein &middot; ${fmt(n.carbs, 1)}g carbs &middot; ${fmt(n.fat, 1)}g fat &middot; ${fmt(n.fiber, 1)}g fiber</span>
       </button>
-    `).join('') || '<p class="placeholder-text">No recipes match this filter.</p>';
+    `;
+    }).join('') || '<p class="placeholder-text">No recipes match this filter.</p>';
 
     if (selectedRecipeId && !RECIPES_BY_ID[selectedRecipeId]) selectedRecipeId = null;
     renderRecipeDetail(selectedRecipeId);
@@ -1232,8 +1246,8 @@
       .filter(r => r.ingredients.some(ing => ing.name === name))
       .map(r => r.name);
     if (BREAKFAST_FIXED.items.some(it => it.name === name)) labels.push('Breakfast (fixed daily item)');
-    if (TODDLER_FRUIT_OPTIONS.includes(name)) labels.push('Toddler Lunch fruit option');
-    if (TODDLER_VEGETABLE_OPTIONS.includes(name)) labels.push('Toddler Lunch vegetable option');
+    if (TODDLER_FRUIT_OPTIONS.includes(name)) labels.push("Children's Lunch fruit option");
+    if (TODDLER_VEGETABLE_OPTIONS.includes(name)) labels.push("Children's Lunch vegetable option");
     return labels;
   }
 
@@ -1384,6 +1398,7 @@
     state.adultCount = adults;
     state.toddlerCount = toddlers;
     saveState();
+    renderWeekGrid();
     renderGroceryList();
   }
 
