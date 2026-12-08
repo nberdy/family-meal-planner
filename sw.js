@@ -2,7 +2,7 @@
 // Cache-first for the static app shell; bump CACHE_NAME on each deploy to
 // invalidate old caches (no fancy invalidation strategy needed for a small
 // static app).
-const CACHE_NAME = 'family-meal-planner-v4';
+const CACHE_NAME = 'family-meal-planner-v5';
 const APP_SHELL = [
   './',
   './index.html',
